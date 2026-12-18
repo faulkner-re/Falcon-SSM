@@ -2,14 +2,143 @@
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 const refreshSeconds = Number(document.querySelector('meta[name="refresh-seconds"]').content) || 180;
+const RELOAD_PENDING_KEY = "falcon-ssm-reload-pending";
+const SERVICE_STATE_PHRASES = {
+  active: "running",
+  inactive: "stopped",
+  failed: "stopped after an error",
+  activating: "starting",
+  deactivating: "stopping",
+  reloading: "reloading",
+  unknown: "in an unknown state",
+};
+const SITE_TYPE_LABELS = { static: "Static site", reverse_proxy: "Reverse proxy", redirect: "Redirect" };
+const MUTATING_CONTROLS = "[data-caddy-action], #add-site-form button[type=submit], button[data-site-id]";
+const NETWORK_ERROR_TEXT = "Could not reach the server. Check your connection.";
+const UNEXPECTED_RESPONSE_TEXT = "Unexpected response from the server.";
 
-const messageBox = document.getElementById("message");
+const serviceStrip = document.getElementById("service-strip");
+const serviceHeading = document.getElementById("service-heading");
+const pendingNote = document.getElementById("pending-note");
+const statusRegion = document.getElementById("status-region");
+const errorRegion = document.getElementById("error-region");
+const dismissButton = document.getElementById("dismiss-notice");
+const mainElement = document.getElementById("main");
+const sitesHeading = document.getElementById("sites-heading");
+const sitesBody = document.getElementById("sites-body");
+const addSiteForm = document.getElementById("add-site-form");
+const siteDomainInput = document.getElementById("site-domain");
 const siteTypeSelect = document.getElementById("site-type");
+const siteUpstreamInput = document.getElementById("site-upstream");
+const siteWwwCheckbox = document.getElementById("site-www");
+const wwwRow = document.getElementById("www-row");
+const wwwExample = document.getElementById("www-example");
+const upstreamRow = document.getElementById("upstream-row");
+const caddyfileDialog = document.getElementById("caddyfile-dialog");
+const caddyfileContent = document.getElementById("caddyfile-content");
+const confirmDialog = document.getElementById("confirm-dialog");
+const confirmTitle = document.getElementById("confirm-title");
+const confirmText = document.getElementById("confirm-text");
+const confirmAccept = document.getElementById("confirm-accept");
+const confirmCancel = document.getElementById("confirm-cancel");
 
-function showMessage(text, isError) {
-  messageBox.textContent = text;
-  messageBox.classList.toggle("error", Boolean(isError));
-  messageBox.hidden = false;
+let lastSitesSnapshot = null;
+let pollErrorText = null;
+let errorRegionFromPoll = false;
+let mutationInFlight = false;
+let latestRefreshId = 0;
+
+function labelFor(labels, key) {
+  return Object.hasOwn(labels, key) ? labels[key] : key;
+}
+
+function isReloadPending() {
+  return sessionStorage.getItem(RELOAD_PENDING_KEY) === "1";
+}
+
+function applyReloadPending() {
+  const isPending = isReloadPending();
+  serviceStrip.classList.toggle("is-pending", isPending);
+  pendingNote.hidden = !isPending;
+}
+
+function setReloadPending(isPending) {
+  if (isPending) {
+    sessionStorage.setItem(RELOAD_PENDING_KEY, "1");
+  } else {
+    sessionStorage.removeItem(RELOAD_PENDING_KEY);
+  }
+  applyReloadPending();
+}
+
+function updateDismissVisibility() {
+  dismissButton.hidden = statusRegion.textContent === "" && errorRegion.textContent === "";
+}
+
+// A region takes keyboard focus only while its text overflows the capped height,
+// so a long message can be scrolled without a mouse.
+function setRegionText(region, text) {
+  region.textContent = text;
+  const overflows = text !== "" && region.scrollHeight > region.clientHeight;
+  if (overflows) {
+    region.setAttribute("tabindex", "0");
+  } else {
+    region.removeAttribute("tabindex");
+  }
+}
+
+// Showing a message in one region clears the other, so only one result is on screen.
+// A user message also clears the remembered poll error, so that error can be
+// reported again on a later poll.
+function showNotice(text, isError, fromPoll = false) {
+  const shownRegion = isError ? errorRegion : statusRegion;
+  const otherRegion = isError ? statusRegion : errorRegion;
+  if (!fromPoll) {
+    pollErrorText = null;
+  }
+  setRegionText(otherRegion, "");
+  setRegionText(shownRegion, isError ? `Error: ${text}` : text);
+  errorRegionFromPoll = isError && fromPoll;
+  updateDismissVisibility();
+}
+
+function clearNotices() {
+  setRegionText(statusRegion, "");
+  setRegionText(errorRegion, "");
+  errorRegionFromPoll = false;
+  pollErrorText = null;
+  updateDismissVisibility();
+}
+
+function userMessageVisible() {
+  return statusRegion.textContent !== "" || (errorRegion.textContent !== "" && !errorRegionFromPoll);
+}
+
+// A polling error is announced once. It never replaces a visible user message;
+// in that case it is not marked as announced, so the next poll reports it.
+function reportPollError(text) {
+  if (text === pollErrorText) {
+    return;
+  }
+  if (userMessageVisible()) {
+    return;
+  }
+  pollErrorText = text;
+  showNotice(text, true, true);
+}
+
+// A successful poll clears an earlier polling error only, never a user's result.
+function clearPollError() {
+  if (pollErrorText === null) {
+    return;
+  }
+  pollErrorText = null;
+  if (!errorRegionFromPoll) {
+    return;
+  }
+  setRegionText(errorRegion, "");
+  errorRegionFromPoll = false;
+  updateDismissVisibility();
 }
 
 async function apiRequest(path, method, body) {
@@ -18,7 +147,12 @@ async function apiRequest(path, method, body) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
-  const response = await fetch(path, options);
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error(NETWORK_ERROR_TEXT);
+  }
   if (response.status === 401) {
     window.location.assign("/login");
     throw new Error("Session expired.");
@@ -30,40 +164,163 @@ async function apiRequest(path, method, body) {
   return data;
 }
 
-function formatPercent(value) {
-  return value === null ? "n/a" : `${value}%`;
+function setMutationBusy(isBusy) {
+  mutationInFlight = isBusy;
+  for (const control of document.querySelectorAll(MUTATING_CONTROLS)) {
+    if (isBusy) {
+      control.setAttribute("aria-disabled", "true");
+    } else {
+      control.removeAttribute("aria-disabled");
+    }
+  }
 }
 
+// Runs one mutating action at a time across the whole page. aria-disabled (not
+// disabled) keeps focus on the control while the request is in flight.
+async function runMutation(task) {
+  if (mutationInFlight) {
+    return false;
+  }
+  setMutationBusy(true);
+  try {
+    const message = await task();
+    if (message) {
+      showNotice(message, false);
+    }
+    return true;
+  } catch (error) {
+    showNotice(error.message, true);
+    return false;
+  } finally {
+    setMutationBusy(false);
+  }
+}
+
+// One shared confirmation dialog. Resolves true or false, and removes its
+// listeners on every exit so repeated use does not leak or resolve early.
+function askConfirmation({ title, body, confirmLabel }) {
+  if (confirmDialog.open) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const controller = new AbortController();
+    const listenOptions = { signal: controller.signal };
+    const settle = (answer) => {
+      controller.abort();
+      if (confirmDialog.open) {
+        confirmDialog.close();
+      }
+      resolve(answer);
+    };
+    confirmAccept.addEventListener("click", () => settle(true), listenOptions);
+    confirmCancel.addEventListener("click", () => settle(false), listenOptions);
+    confirmDialog.addEventListener(
+      "cancel",
+      (event) => {
+        event.preventDefault();
+        settle(false);
+      },
+      listenOptions,
+    );
+    confirmTitle.textContent = title;
+    confirmText.textContent = body;
+    confirmAccept.textContent = confirmLabel;
+    confirmDialog.showModal();
+    confirmCancel.focus();
+  });
+}
+
+function createCell(tagName, role, label, text) {
+  const cell = document.createElement(tagName);
+  cell.setAttribute("role", role);
+  if (label) {
+    cell.dataset.label = label;
+  }
+  cell.textContent = text;
+  return cell;
+}
+
+function buildEmptyRow() {
+  const row = document.createElement("tr");
+  row.setAttribute("role", "row");
+  const cell = createCell("td", "cell", "", "No managed sites yet.");
+  cell.colSpan = 4;
+  cell.className = "empty-cell";
+  row.append(cell);
+  return row;
+}
+
+function buildSiteRow(site) {
+  const domainLabel = site.domains.join(", ");
+  const row = document.createElement("tr");
+  row.setAttribute("role", "row");
+
+  const domainCell = createCell("th", "rowheader", "", domainLabel);
+  domainCell.setAttribute("scope", "row");
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.textContent = "Remove";
+  removeButton.className = "button-secondary";
+  removeButton.setAttribute("aria-label", `Remove ${domainLabel}`);
+  removeButton.dataset.siteId = site.id;
+  if (mutationInFlight) {
+    removeButton.setAttribute("aria-disabled", "true");
+  }
+  removeButton.addEventListener("click", () => handleRemoveClick(site));
+
+  // No visible label on phones: the button text explains itself.
+  const actionCell = createCell("td", "cell", "", "");
+  actionCell.append(removeButton);
+
+  row.append(
+    domainCell,
+    createCell("td", "cell", "Type", labelFor(SITE_TYPE_LABELS, site.type)),
+    createCell("td", "cell", "Site ID", site.id),
+    actionCell,
+  );
+  return row;
+}
+
+function findRemoveButton(siteId) {
+  const buttons = Array.from(sitesBody.querySelectorAll("button[data-site-id]"));
+  return buttons.find((button) => button.dataset.siteId === siteId) ?? null;
+}
+
+// Re-renders only when the data changed. Focus on a Remove button that survives
+// is restored to the new button; if it is gone, focus moves to the heading.
 function renderSites(sites) {
-  const body = document.getElementById("sites-body");
-  body.replaceChildren();
-  if (sites.length === 0) {
-    const row = body.insertRow();
-    const cell = row.insertCell();
-    cell.colSpan = 4;
-    cell.className = "muted";
-    cell.textContent = "No managed sites yet.";
+  const snapshot = JSON.stringify(sites);
+  if (snapshot === lastSitesSnapshot) {
     return;
   }
-  for (const site of sites) {
-    const row = body.insertRow();
-    row.insertCell().textContent = site.id;
-    row.insertCell().textContent = site.type;
-    row.insertCell().textContent = site.domains.join(", ");
-    const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.textContent = "Remove";
-    removeButton.addEventListener("click", () => removeSite(site.id));
-    row.insertCell().appendChild(removeButton);
+  lastSitesSnapshot = snapshot;
+
+  const focusWasInTable = sitesBody.contains(document.activeElement);
+  const focusedSiteId = focusWasInTable ? document.activeElement.dataset.siteId : undefined;
+
+  sitesBody.replaceChildren();
+  if (sites.length === 0) {
+    sitesBody.append(buildEmptyRow());
   }
+  for (const site of sites) {
+    sitesBody.append(buildSiteRow(site));
+  }
+
+  if (!focusWasInTable) {
+    return;
+  }
+  const restored = focusedSiteId === undefined ? null : findRemoveButton(focusedSiteId);
+  (restored ?? sitesHeading).focus();
 }
 
 function renderStatus(data) {
-  const badge = document.getElementById("caddy-status");
-  badge.textContent = data.caddy_status;
-  badge.classList.toggle("active", data.caddy_status === "active");
-  document.getElementById("stat-cpu").textContent = formatPercent(data.stats.cpu_percent);
-  document.getElementById("stat-memory").textContent = formatPercent(data.stats.memory_percent);
+  serviceHeading.textContent = `Caddy is ${labelFor(SERVICE_STATE_PHRASES, data.caddy_status)}`;
+  applyReloadPending();
+  document.getElementById("stat-cpu").textContent =
+    data.stats.cpu_percent === null ? "n/a" : `${data.stats.cpu_percent}%`;
+  document.getElementById("stat-memory").textContent =
+    data.stats.memory_percent === null ? "n/a" : `${data.stats.memory_percent}%`;
   document.getElementById("stat-disk").textContent =
     data.stats.disk_free_gb === null ? "n/a" : `${data.stats.disk_free_gb} GB`;
   document.getElementById("log-output").textContent = data.log_lines.join("\n") || "(no log lines)";
@@ -71,92 +328,163 @@ function renderStatus(data) {
   renderSites(data.sites);
 }
 
-async function refresh() {
-  try {
-    renderStatus(await apiRequest("/api/status", "GET"));
-  } catch (error) {
-    showMessage(error.message, true);
-  }
-}
-
-async function runAction(button, action) {
-  button.disabled = true;
-  try {
-    const result = await action();
-    showMessage(result.message, false);
-  } catch (error) {
-    showMessage(error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-  await refresh();
-}
-
-async function removeSite(siteId) {
-  if (!window.confirm(`Remove ${siteId} from the Caddyfile?`)) {
-    return;
-  }
-  try {
-    const result = await apiRequest(`/api/sites/${encodeURIComponent(siteId)}`, "DELETE");
-    showMessage(result.message, false);
-  } catch (error) {
-    showMessage(error.message, true);
-  }
-  await refresh();
-}
-
-function isApexDomain(domain) {
-  return domain.trim().split(".").length === 2;
-}
-
-function toggleFormOptions() {
-  const domain = document.getElementById("site-domain").value;
-  const isStatic = siteTypeSelect.value === "static";
-  document.getElementById("upstream-row").hidden = isStatic;
-  const showWww = isStatic && isApexDomain(domain);
-  document.getElementById("www-row").hidden = !showWww;
-  document.getElementById("site-www").checked = showWww && document.getElementById("site-www").checked;
-  document.getElementById("www-example").textContent = domain.trim().toLowerCase().replaceAll(".", "-") || "domain";
-}
-
-document.getElementById("refresh-button").addEventListener("click", refresh);
-siteTypeSelect.addEventListener("change", toggleFormOptions);
-document.getElementById("site-domain").addEventListener("input", toggleFormOptions);
-
-for (const button of document.querySelectorAll("[data-caddy-action]")) {
-  button.addEventListener("click", () =>
-    runAction(button, () => apiRequest(`/api/caddy/${button.dataset.caddyAction}`, "POST", {})),
+function isStatusPayload(data) {
+  return (
+    Boolean(data) &&
+    typeof data.caddy_status === "string" &&
+    typeof data.stats === "object" &&
+    data.stats !== null &&
+    Array.isArray(data.log_lines) &&
+    Array.isArray(data.sites)
   );
 }
 
-document.getElementById("add-site-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const submitButton = form.querySelector("button[type=submit]");
-  await runAction(submitButton, async () => {
-    const result = await apiRequest("/api/sites", "POST", {
-      domain: form.elements.domain.value,
-      site_type: form.elements.site_type.value,
-      upstream: form.elements.upstream.value,
-      redirect_to_www: form.elements.redirect_to_www.checked,
-    });
-    form.reset();
-    toggleFormOptions();
-    return result;
-  });
-});
+// Only the newest refresh may change the page. Older responses and errors are ignored.
+async function refresh() {
+  latestRefreshId += 1;
+  const refreshId = latestRefreshId;
+  let data = null;
+  try {
+    data = await apiRequest("/api/status", "GET");
+  } catch (error) {
+    if (refreshId === latestRefreshId) {
+      reportPollError(error.message);
+    }
+    return;
+  }
+  if (refreshId !== latestRefreshId) {
+    return;
+  }
+  if (!isStatusPayload(data)) {
+    reportPollError(UNEXPECTED_RESPONSE_TEXT);
+    return;
+  }
+  clearPollError();
+  renderStatus(data);
+}
 
-const caddyfileDialog = document.getElementById("caddyfile-dialog");
-document.getElementById("view-caddyfile").addEventListener("click", async () => {
+async function handleServiceClick(button) {
+  if (mutationInFlight) {
+    return;
+  }
+  const action = button.dataset.caddyAction;
+  if (action === "stop") {
+    const confirmed = await askConfirmation({
+      title: "Stop Caddy?",
+      body: "Every site on this server goes offline until Caddy starts again.",
+      confirmLabel: "Stop Caddy",
+    });
+    if (!confirmed) {
+      return;
+    }
+  }
+  await runMutation(async () => {
+    const result = await apiRequest(`/api/caddy/${action}`, "POST", {});
+    if (action === "start" || action === "reload") {
+      setReloadPending(false);
+    }
+    return result.message;
+  });
+  await refresh();
+}
+
+async function handleRemoveClick(site) {
+  if (mutationInFlight) {
+    return;
+  }
+  const domainLabel = site.domains.join(", ");
+  // Only static sites have web files on disk; proxies and redirects have none.
+  const filesNote = site.type === "static" ? " Its web files stay on disk." : "";
+  const confirmed = await askConfirmation({
+    title: `Remove ${domainLabel}?`,
+    body: `${domainLabel} is taken out of the Caddyfile.${filesNote}`,
+    confirmLabel: "Remove site",
+  });
+  if (!confirmed) {
+    // The table may have re-rendered while the dialog was open, so focus the current button.
+    (findRemoveButton(site.id) ?? sitesHeading).focus();
+    return;
+  }
+  const removed = await runMutation(async () => {
+    const result = await apiRequest(`/api/sites/${encodeURIComponent(site.id)}`, "DELETE");
+    setReloadPending(true);
+    return result.message;
+  });
+  await refresh();
+  if (removed) {
+    sitesHeading.focus();
+  }
+}
+
+function isApexDomain(domain) {
+  return domain.split(".").length === 2;
+}
+
+function toggleFormOptions() {
+  const domain = siteDomainInput.value.trim().toLowerCase();
+  const isStatic = siteTypeSelect.value === "static";
+  upstreamRow.hidden = isStatic;
+  siteUpstreamInput.required = !isStatic;
+  const showWww = isStatic && isApexDomain(domain);
+  wwwRow.hidden = !showWww;
+  if (!showWww) {
+    siteWwwCheckbox.checked = false;
+  }
+  wwwExample.textContent = domain.replaceAll(".", "-") || "domain";
+}
+
+async function handleAddSubmit(event) {
+  event.preventDefault();
+  if (mutationInFlight) {
+    return;
+  }
+  const added = await runMutation(async () => {
+    const result = await apiRequest("/api/sites", "POST", {
+      domain: addSiteForm.elements.domain.value,
+      site_type: addSiteForm.elements.site_type.value,
+      upstream: addSiteForm.elements.upstream.value,
+      redirect_to_www: addSiteForm.elements.redirect_to_www.checked,
+    });
+    setReloadPending(true);
+    addSiteForm.reset();
+    toggleFormOptions();
+    return result.message;
+  });
+  await refresh();
+  if (added) {
+    siteDomainInput.focus();
+  }
+}
+
+// Viewing the Caddyfile is read-only, so it is not blocked by the mutation guard.
+async function openCaddyfile() {
   try {
     const data = await apiRequest("/api/caddyfile", "GET");
-    document.getElementById("caddyfile-content").textContent = data.content;
+    caddyfileContent.textContent = data.content;
     caddyfileDialog.showModal();
   } catch (error) {
-    showMessage(error.message, true);
+    showNotice(error.message, true);
   }
-});
-document.getElementById("close-caddyfile").addEventListener("click", () => caddyfileDialog.close());
+}
 
+function clearAllNotices() {
+  clearNotices();
+  mainElement.focus();
+}
+
+document.getElementById("refresh-button").addEventListener("click", refresh);
+document.getElementById("close-caddyfile").addEventListener("click", () => caddyfileDialog.close());
+dismissButton.addEventListener("click", clearAllNotices);
+siteTypeSelect.addEventListener("change", toggleFormOptions);
+siteDomainInput.addEventListener("input", toggleFormOptions);
+addSiteForm.addEventListener("submit", handleAddSubmit);
+document.getElementById("view-caddyfile").addEventListener("click", openCaddyfile);
+
+for (const button of document.querySelectorAll("[data-caddy-action]")) {
+  button.addEventListener("click", () => handleServiceClick(button));
+}
+
+applyReloadPending();
+toggleFormOptions();
 refresh();
 window.setInterval(refresh, refreshSeconds * 1000);
