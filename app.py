@@ -1,4 +1,4 @@
-"""FRE Static Site Manager - Flask entry point."""
+"""Falcon Static Site Manager - Flask entry point."""
 
 from __future__ import annotations
 

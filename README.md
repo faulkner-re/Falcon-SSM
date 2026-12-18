@@ -1,4 +1,4 @@
-# FRE Static Site Manager
+# Falcon Static Site Manager
 
 Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 
@@ -112,6 +112,8 @@ example.com, www.example.com {
 
 ## Running
 
+First-time setup (virtualenv, dependencies, `.env` with a generated secret key, and host checks) is automated by `./first_time_install.sh`. Run it as the service user, not root. Manually, the equivalent is:
+
 ```shell
 python3 -m venv venv && venv/bin/pip install -r requirements.txt
 cp .env.example .env   # set SSM_SECRET_KEY; load it with systemd EnvironmentFile=
@@ -124,5 +126,5 @@ Host prerequisites for the unprivileged service user:
 
 - Write access to the Caddyfile, `web_root`, and `backup_dir`.
 - Passwordless sudo limited to `systemctl start|stop|reload caddy`.
-- Managed sites are wrapped in `# BEGIN/END fre-ssm` markers; nothing else in the Caddyfile is modified.
+- Managed sites are wrapped in `# BEGIN/END falcon-ssm` markers; nothing else in the Caddyfile is modified.
 - Every Caddyfile change is backed up, validated with `caddy validate`, and rolled back on failure.
