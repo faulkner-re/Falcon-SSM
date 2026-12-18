@@ -112,11 +112,22 @@ install_systemd_unit() {
     fi
     [[ -f "${UNIT_TEMPLATE}" ]] || die "unit template not found: ${UNIT_TEMPLATE}"
 
+    # The unit embeds these paths unquoted; systemd would split on whitespace
+    # and expand % and $, so refuse anything outside a conservative set.
+    local config_abs
+    config_abs="$(cd "$(dirname "${CONFIG_PATH}")" && pwd)/$(basename "${CONFIG_PATH}")"
+    local unsafe_pattern='[^A-Za-z0-9._/@:+,=-]'
+    if [[ "${APP_DIR}" =~ ${unsafe_pattern} || "${config_abs}" =~ ${unsafe_pattern} ]]; then
+        warn "path contains whitespace or special characters; skipping unit install: ${APP_DIR} / ${config_abs}"
+        return 0
+    fi
+
     local rendered
     rendered="$(mktemp)"
     local content
     content="$(<"${UNIT_TEMPLATE}")"
     content="${content//@APP_DIR@/${APP_DIR}}"
+    content="${content//@CONFIG_PATH@/${config_abs}}"
     content="${content//@SERVICE_USER@/$(id -un)}"
     content="${content//@SERVICE_GROUP@/$(id -gn)}"
     printf '%s\n' "${content}" > "${rendered}"
