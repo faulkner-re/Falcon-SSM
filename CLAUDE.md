@@ -14,6 +14,7 @@ cp .env.example .env                      # set SSM_SECRET_KEY (>= 32 chars)
 SSM_SECRET_KEY=... venv/bin/python app.py # serves on [server] host/port from config.ini (127.0.0.1:8743)
 ```
 
+- `first_time_install.sh` also installs `deploy/falcon-ssm.service` (a template with `@APP_DIR@`/`@CONFIG_PATH@`/`@SERVICE_USER@`/`@SERVICE_GROUP@` placeholders) via sudo; `--no-systemd` skips it, and it is skipped if the paths contain whitespace or special characters. The unit pins `SSM_CONFIG`. The unit must not set `NoNewPrivileges=true`, because the app uses `sudo -n systemctl`.
 - `SSM_CONFIG` overrides the config path (default `./config.ini`). For local dev, point it at a copy with `secure_cookies = false`, `method = env`, and writable temp paths for `caddyfile`, `backup_dir`, `web_root`, `site_log_dir`, `log_file`.
 - `[auth] method = env` needs `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (a werkzeug hash; generation one-liner in `.env.example`).
 - There is no test suite, linter config, or build step yet. Stats in `system_info.py` read `/proc`, so CPU/memory show as unavailable on macOS; that is expected.

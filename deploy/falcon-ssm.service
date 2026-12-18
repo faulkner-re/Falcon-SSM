@@ -1,0 +1,21 @@
+# Template rendered by first_time_install.sh. @APP_DIR@, @CONFIG_PATH@,
+# @SERVICE_USER@ and @SERVICE_GROUP@ are substituted at install time.
+[Unit]
+Description=Falcon Static Site Manager
+After=network.target
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+WorkingDirectory=@APP_DIR@
+Environment=SSM_CONFIG=@CONFIG_PATH@
+EnvironmentFile=@APP_DIR@/.env
+ExecStart=@APP_DIR@/venv/bin/python @APP_DIR@/app.py
+Restart=on-failure
+RestartSec=5
+# Do not add NoNewPrivileges=true: the app runs `sudo -n systemctl ... caddy`.
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

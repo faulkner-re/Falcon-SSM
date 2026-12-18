@@ -112,7 +112,7 @@ example.com, www.example.com {
 
 ## Running
 
-First-time setup (virtualenv, dependencies, `.env` with a generated secret key, and host checks) is automated by `./first_time_install.sh`. Run it as the service user, not root. Manually, the equivalent is:
+First-time setup (virtualenv, dependencies, `.env` with a generated secret key, host checks, and the systemd unit) is automated by `./first_time_install.sh`. Run it as the service user, not root. It renders `deploy/falcon-ssm.service`, installs it to `/etc/systemd/system/` with `sudo`, and enables it without starting it so you can review `config.ini` first (`sudo systemctl start falcon-ssm`). Pass `--no-systemd` to skip the unit. Manually, the equivalent is:
 
 ```shell
 python3 -m venv venv && venv/bin/pip install -r requirements.txt
