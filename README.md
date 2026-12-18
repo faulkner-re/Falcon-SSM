@@ -1,4 +1,4 @@
-# FRE Static Site Manager
+# Falcon Static Site Manager
 
 Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 
@@ -124,5 +124,5 @@ Host prerequisites for the unprivileged service user:
 
 - Write access to the Caddyfile, `web_root`, and `backup_dir`.
 - Passwordless sudo limited to `systemctl start|stop|reload caddy`.
-- Managed sites are wrapped in `# BEGIN/END fre-ssm` markers; nothing else in the Caddyfile is modified.
+- Managed sites are wrapped in `# BEGIN/END falcon-ssm` markers; nothing else in the Caddyfile is modified.
 - Every Caddyfile change is backed up, validated with `caddy validate`, and rolled back on failure.

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="refresh-seconds" content="{{ refresh_seconds }}">
-  <title>Dashboard - FRE Static Site Manager</title>
+  <title>Dashboard - Falcon Static Site Manager</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='main.js') }}" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <h1>FRE Static Site Manager</h1>
+    <h1>Falcon Static Site Manager</h1>
     <div class="topbar-actions">
       <span>{{ user }}</span>
       <button type="button" id="refresh-button">Refresh</button>

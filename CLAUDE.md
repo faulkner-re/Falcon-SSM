@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-FRE Static Site Manager: a small Flask app that runs on shared web hosts to start/stop/reload Caddy and add/remove site blocks in the Caddyfile through a single-page dashboard. `README.md` holds the product requirements and the reference Caddyfile snippets the templates in `caddy.py` are based on.
+Falcon Static Site Manager: a small Flask app that runs on shared web hosts to start/stop/reload Caddy and add/remove site blocks in the Caddyfile through a single-page dashboard. `README.md` holds the product requirements and the reference Caddyfile snippets the templates in `caddy.py` are based on.
 
 ## Commands
 
@@ -30,7 +30,7 @@ Flat modules, no packages. `app.py` is the entry point and wires everything in `
 
 ### Caddyfile editing model (the core invariant)
 
-- The app only ever touches blocks wrapped in `# BEGIN fre-ssm id=<id> type=<type> domains=<a,b>` … `# END fre-ssm id=<id>`. `find_managed_blocks()` parses these; malformed/unterminated markers are ignored so they are never modified. Anything outside markers is user-owned and must stay untouched.
+- The app only ever touches blocks wrapped in `# BEGIN falcon-ssm id=<id> type=<type> domains=<a,b>` … `# END falcon-ssm id=<id>`. `find_managed_blocks()` parses these; malformed/unterminated markers are ignored so they are never modified. Anything outside markers is user-owned and must stay untouched.
 - Site id = domain with dots → dashes (`blog.example.net` → `blog-example-net`); it is also the static site's directory under `web_root`.
 - Adding a static apex domain with `redirect_to_www` produces two blocks: a `redirect` block for the apex and a `static` block for `www.` (web root `www-<domain>`). Only two-label names count as apex.
 - Every edit goes through `_apply()` under `_edit_lock`: back up to `backup_dir` (pruned to `max_backups`), write, `caddy validate`, restore the original on failure. Edits do not reload Caddy; the user reloads separately. The lock is in-process, so the app assumes a single process.

@@ -1,6 +1,6 @@
 """Caddy service control and managed Caddyfile editing.
 
-Only blocks wrapped in ``# BEGIN fre-ssm`` / ``# END fre-ssm`` markers are ever
+Only blocks wrapped in ``# BEGIN falcon-ssm`` / ``# END falcon-ssm`` markers are ever
 modified or removed; everything else in the Caddyfile is left untouched.
 
 The manager assumes a single application process: Caddyfile edits are
@@ -33,7 +33,7 @@ LABEL_PATTERN = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 TLD_PATTERN = r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?"
 DOMAIN_RE = re.compile(rf"^(?:{LABEL_PATTERN}\.)+{TLD_PATTERN}$")
 UPSTREAM_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?:\d{1,5}$")
-MARKER_RE = re.compile(r"^# (BEGIN|END) fre-ssm id=([a-z0-9-]+)(?: type=([a-z_]+) domains=([a-z0-9.,-]+))?$")
+MARKER_RE = re.compile(r"^# (BEGIN|END) falcon-ssm id=([a-z0-9-]+)(?: type=([a-z_]+) domains=([a-z0-9.,-]+))?$")
 SITE_ADDRESS_RE = re.compile(r"^[^\s#][^{]*\{\s*$")
 
 
@@ -127,7 +127,7 @@ def render_static_block(site_id: str, domains: tuple[str, ...], web_root: Path) 
         Caddyfile text including begin/end markers.
     """
     return (
-        f"# BEGIN fre-ssm id={site_id} type=static domains={','.join(domains)}\n"
+        f"# BEGIN falcon-ssm id={site_id} type=static domains={','.join(domains)}\n"
         f"{', '.join(domains)} {{\n"
         f"\troot * {web_root / site_id}\n"
         "\tfile_server\n"
@@ -153,7 +153,7 @@ def render_static_block(site_id: str, domains: tuple[str, ...], web_root: Path) 
         "\t}\n"
         '\theader @html Cache-Control "public, max-age=300, must-revalidate"\n'
         "}\n"
-        f"# END fre-ssm id={site_id}\n"
+        f"# END falcon-ssm id={site_id}\n"
     )
 
 
@@ -168,11 +168,11 @@ def render_redirect_block(site_id: str, domain: str) -> str:
         Caddyfile text including begin/end markers.
     """
     return (
-        f"# BEGIN fre-ssm id={site_id} type=redirect domains={domain}\n"
+        f"# BEGIN falcon-ssm id={site_id} type=redirect domains={domain}\n"
         f"{domain} {{\n"
         f"\tredir https://www.{domain}{{uri}} permanent\n"
         "}\n"
-        f"# END fre-ssm id={site_id}\n"
+        f"# END falcon-ssm id={site_id}\n"
     )
 
 
@@ -189,7 +189,7 @@ def render_reverse_proxy_block(site_id: str, domains: tuple[str, ...], upstream:
         Caddyfile text including begin/end markers.
     """
     return (
-        f"# BEGIN fre-ssm id={site_id} type=reverse_proxy domains={','.join(domains)}\n"
+        f"# BEGIN falcon-ssm id={site_id} type=reverse_proxy domains={','.join(domains)}\n"
         f"{', '.join(domains)} {{\n"
         "\tencode zstd gzip\n"
         "\n"
@@ -223,7 +223,7 @@ def render_reverse_proxy_block(site_id: str, domains: tuple[str, ...], upstream:
         f"\t\toutput file {log_dir / (site_id + '.log')}\n"
         "\t}\n"
         "}\n"
-        f"# END fre-ssm id={site_id}\n"
+        f"# END falcon-ssm id={site_id}\n"
     )
 
 
