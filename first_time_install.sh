@@ -8,8 +8,10 @@
 #   --no-systemd   skip installing the systemd unit
 #
 # Safe to re-run: it never overwrites an existing .env and only creates what is
-# missing. The systemd unit is installed with sudo (you may be prompted) and
-# enabled but not started. Other privileged host setup (sudoers, Caddy proxy)
+# missing, including web_root and the dashboard log file, and takes ownership of the
+# Caddyfile if this user cannot write it. The systemd unit,
+# web_root, Caddyfile ownership and (if needed) the log file use sudo, so you may be
+# prompted. The unit is enabled but not started. Other privileged host setup (sudoers, Caddy proxy)
 # is not done here; the steps are printed at the end.
 set -euo pipefail
 
@@ -92,7 +94,35 @@ fi
 caddy_binary="$(config_value caddy caddy_binary)"
 [[ -x "${caddy_binary}" ]] || warn "caddy binary not found at ${caddy_binary}; install Caddy or fix [caddy] caddy_binary"
 
-for check in "caddy caddyfile" "caddy web_root" "caddy site_log_dir"; do
+web_root="$(config_value caddy web_root)"
+if [[ -n "${web_root}" && ! -d "${web_root}" ]]; then
+    log "Creating ${web_root} (sudo)"
+    sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 755 "${web_root}" \
+        || warn "could not create ${web_root}; run: sudo install -d -o $(id -un) -g $(id -gn) -m 755 ${web_root}"
+fi
+
+# The app rewrites the Caddyfile in place, so only the file needs to be owned
+# by this user; the mode (and group, which Caddy reads) is left alone.
+caddyfile="$(config_value caddy caddyfile)"
+if [[ -n "${caddyfile}" && -f "${caddyfile}" && ! -w "${caddyfile}" ]]; then
+    log "Giving $(id -un) ownership of ${caddyfile} (sudo)"
+    sudo chown "$(id -un)" "${caddyfile}" \
+        || warn "could not change owner of ${caddyfile}; run: sudo chown $(id -un) ${caddyfile}"
+fi
+
+# The dashboard tails this file; create it if missing so the tail does not fail.
+log_file="$(config_value dashboard log_file)"
+if [[ -n "${log_file}" && ! -e "${log_file}" ]]; then
+    if [[ ! -d "$(dirname "${log_file}")" ]]; then
+        warn "log directory does not exist, not creating ${log_file}: $(dirname "${log_file}")"
+    else
+        log "Creating ${log_file}"
+        touch "${log_file}" 2>/dev/null || sudo touch "${log_file}" \
+            || warn "could not create ${log_file}; run: sudo touch ${log_file}"
+    fi
+fi
+
+for check in "caddy caddyfile" "caddy site_log_dir"; do
     read -r section key <<<"${check}"
     path="$(config_value "${section}" "${key}")"
     [[ -n "${path}" && -e "${path}" ]] || warn "[${section}] ${key} does not exist: ${path}"
@@ -161,7 +191,7 @@ Falcon SSM is installed in ${APP_DIR}
 
 Remaining steps (need root, not done by this script):
   1. Review ${CONFIG_PATH} (manager_domain, auth method, paths).
-  2. Give this user write access to the Caddyfile, web_root and backup_dir.
+  2. Confirm this user can write the Caddyfile, web_root and backup_dir (set up above where possible).
   3. Allow passwordless sudo for only: systemctl start|stop|reload caddy
      (add a file under /etc/sudoers.d/ using visudo -f).
   4. ${service_step}
