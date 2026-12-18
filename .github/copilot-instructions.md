@@ -12,7 +12,7 @@ Always prefer:
 - readability
 
 - Never use single character variables
-- Never introduce unnecessary frameworks. Never add dependencies unless requested. When unsure, ask instead of inventing behavior.
+- Never introduce unnecessary frameworks. Dependencies are fine when they make the code simpler: prefer a small, established library over hand-rolled code, and list it in `requirements.txt` without version pins. When unsure, ask instead of inventing behavior.
 - Avoid global states.
 - Favor composition over inheritance.
 - Document public APIs.

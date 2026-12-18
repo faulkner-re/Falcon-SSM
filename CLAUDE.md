@@ -46,7 +46,7 @@ Flat modules, no packages. `app.py` is the entry point and wires everything in `
 
 ## Project rules (from `.github/copilot-instructions.md`)
 
-- Prefer simplicity, maintainability, security, readability. Do not add frameworks or dependencies unless asked; ask rather than invent behavior.
+- Prefer simplicity, maintainability, security, readability. Dependencies are fine when they make the code simpler: prefer a small, established library over hand-rolled code, list it in `requirements.txt` without version pins, and avoid heavy frameworks. Ask rather than invent behavior.
 - Frontend stays vanilla HTML/CSS/JS, black/white/grey, single `main.js` and single `style.css`.
 - No single-character variable names. `snake_case` functions/variables, `PascalCase` classes, `UPPER_CASE` constants, `_leading_underscore` for internals.
 - Google-style docstrings (`Args:`, `Returns:`, `Raises:`) on public functions, classes, and modules; type hints throughout.
