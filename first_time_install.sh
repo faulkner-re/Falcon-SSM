@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# First-time setup for Falcon Static Site Manager.
+#
+# Run as the unprivileged user that will run the service, from any directory:
+#   ./first_time_install.sh
+#
+# Safe to re-run: it never overwrites an existing .env and only creates what is
+# missing. Privileged host setup (sudoers, systemd, Caddy proxy) is not done
+# here; the steps are printed at the end.
+set -euo pipefail
+
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_PATH="${SSM_CONFIG:-${APP_DIR}/config.ini}"
+VENV_DIR="${APP_DIR}/venv"
+ENV_FILE="${APP_DIR}/.env"
+MIN_PYTHON_MAJOR=3
+MIN_PYTHON_MINOR=9
+
+log() { printf '==> %s\n' "$*"; }
+warn() { printf 'WARNING: %s\n' "$*" >&2; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+if [[ "${EUID}" -eq 0 ]]; then
+    die "do not run as root; run as the user that will own the service"
+fi
+
+command -v python3 >/dev/null 2>&1 || die "python3 is required"
+python3 - "${MIN_PYTHON_MAJOR}" "${MIN_PYTHON_MINOR}" <<'PY' || die "Python ${MIN_PYTHON_MAJOR}.${MIN_PYTHON_MINOR}+ is required"
+import sys
+sys.exit(0 if sys.version_info >= (int(sys.argv[1]), int(sys.argv[2])) else 1)
+PY
+[[ -f "${CONFIG_PATH}" ]] || die "config file not found: ${CONFIG_PATH}"
+
+# Read a value from config.ini: config_value <section> <key>
+config_value() {
+    python3 -I - "${CONFIG_PATH}" "$1" "$2" <<'PY'
+import configparser
+import sys
+
+parser = configparser.ConfigParser()
+parser.read(sys.argv[1])
+print(parser.get(sys.argv[2], sys.argv[3], fallback=""))
+PY
+}
+
+log "Creating virtualenv in ${VENV_DIR}"
+if [[ ! -d "${VENV_DIR}" ]]; then
+    python3 -m venv "${VENV_DIR}"
+fi
+"${VENV_DIR}/bin/pip" install --quiet --upgrade pip
+log "Installing dependencies"
+"${VENV_DIR}/bin/pip" install --quiet -r "${APP_DIR}/requirements.txt" \
+    || die "dependency install failed (python-pam may need libpam headers, e.g. libpam0g-dev)"
+
+if [[ -f "${ENV_FILE}" ]]; then
+    log ".env already exists; leaving it untouched"
+else
+    log "Creating ${ENV_FILE} with a generated SSM_SECRET_KEY"
+    secret_key="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+    (
+        umask 077
+        sed "s/^SSM_SECRET_KEY=.*/SSM_SECRET_KEY=${secret_key}/" "${APP_DIR}/.env.example" > "${ENV_FILE}"
+    )
+    chmod 600 "${ENV_FILE}"
+fi
+
+log "Checking directories from ${CONFIG_PATH}"
+backup_dir="$(config_value caddy backup_dir)"
+if [[ -n "${backup_dir}" && ! -d "${backup_dir}" ]]; then
+    if mkdir -p "${backup_dir}" 2>/dev/null; then
+        chmod 700 "${backup_dir}"
+    else
+        warn "could not create ${backup_dir}; run: sudo install -d -o $(id -un) -m 700 ${backup_dir}"
+    fi
+fi
+
+caddy_binary="$(config_value caddy caddy_binary)"
+[[ -x "${caddy_binary}" ]] || warn "caddy binary not found at ${caddy_binary}; install Caddy or fix [caddy] caddy_binary"
+
+for check in "caddy caddyfile" "caddy web_root" "caddy site_log_dir"; do
+    read -r section key <<<"${check}"
+    path="$(config_value "${section}" "${key}")"
+    [[ -n "${path}" && -e "${path}" ]] || warn "[${section}] ${key} does not exist: ${path}"
+done
+
+port="$(config_value server port)"
+host="$(config_value server host)"
+manager_domain="$(config_value server manager_domain)"
+cat <<EOF
+
+Falcon SSM is installed in ${APP_DIR}
+
+Remaining steps (need root, not done by this script):
+  1. Review ${CONFIG_PATH} (manager_domain, auth method, paths).
+  2. Give this user write access to the Caddyfile, web_root and backup_dir.
+  3. Allow passwordless sudo for only: systemctl start|stop|reload caddy
+     (add a file under /etc/sudoers.d/ using visudo -f).
+  4. Run it under systemd with EnvironmentFile=${ENV_FILE}, or try it now:
+       ${VENV_DIR}/bin/python ${APP_DIR}/app.py
+  5. Proxy ${manager_domain} to ${host}:${port} from Caddy.
+EOF
