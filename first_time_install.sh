@@ -4,9 +4,13 @@
 # Run as the unprivileged user that will run the service, from any directory:
 #   ./first_time_install.sh
 #
+# Options:
+#   --no-systemd   skip installing the systemd unit
+#
 # Safe to re-run: it never overwrites an existing .env and only creates what is
-# missing. Privileged host setup (sudoers, systemd, Caddy proxy) is not done
-# here; the steps are printed at the end.
+# missing. The systemd unit is installed with sudo (you may be prompted) and
+# enabled but not started. Other privileged host setup (sudoers, Caddy proxy)
+# is not done here; the steps are printed at the end.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,6 +19,17 @@ VENV_DIR="${APP_DIR}/venv"
 ENV_FILE="${APP_DIR}/.env"
 MIN_PYTHON_MAJOR=3
 MIN_PYTHON_MINOR=9
+UNIT_NAME="falcon-ssm.service"
+UNIT_TEMPLATE="${APP_DIR}/deploy/${UNIT_NAME}"
+UNIT_TARGET="/etc/systemd/system/${UNIT_NAME}"
+INSTALL_SYSTEMD=1
+
+for argument in "$@"; do
+    case "${argument}" in
+        --no-systemd) INSTALL_SYSTEMD=0 ;;
+        *) printf 'ERROR: unknown option: %s\n' "${argument}" >&2; exit 1 ;;
+    esac
+done
 
 log() { printf '==> %s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
@@ -83,9 +98,52 @@ for check in "caddy caddyfile" "caddy web_root" "caddy site_log_dir"; do
     [[ -n "${path}" && -e "${path}" ]] || warn "[${section}] ${key} does not exist: ${path}"
 done
 
+# Render the unit template and install it with sudo. Enabled, not started, so
+# config.ini can be reviewed first. Sets UNIT_INSTALLED=1 on success.
+UNIT_INSTALLED=0
+install_systemd_unit() {
+    if [[ ! -d /run/systemd/system ]] || ! command -v systemctl >/dev/null 2>&1; then
+        warn "systemd not detected; skipping unit install"
+        return 0
+    fi
+    if ! command -v sudo >/dev/null 2>&1; then
+        warn "sudo not found; skipping unit install"
+        return 0
+    fi
+    [[ -f "${UNIT_TEMPLATE}" ]] || die "unit template not found: ${UNIT_TEMPLATE}"
+
+    local rendered
+    rendered="$(mktemp)"
+    local content
+    content="$(<"${UNIT_TEMPLATE}")"
+    content="${content//@APP_DIR@/${APP_DIR}}"
+    content="${content//@SERVICE_USER@/$(id -un)}"
+    content="${content//@SERVICE_GROUP@/$(id -gn)}"
+    printf '%s\n' "${content}" > "${rendered}"
+
+    log "Installing ${UNIT_TARGET} (sudo)"
+    if sudo install -m 644 -o root -g root "${rendered}" "${UNIT_TARGET}" \
+        && sudo systemctl daemon-reload \
+        && sudo systemctl enable "${UNIT_NAME}"; then
+        UNIT_INSTALLED=1
+    else
+        warn "systemd unit install failed; see the manual steps below"
+    fi
+    rm -f "${rendered}"
+}
+
+if [[ "${INSTALL_SYSTEMD}" -eq 1 ]]; then
+    install_systemd_unit
+fi
+
 port="$(config_value server port)"
 host="$(config_value server host)"
 manager_domain="$(config_value server manager_domain)"
+if [[ "${UNIT_INSTALLED}" -eq 1 ]]; then
+    service_step="Start the service (unit installed and enabled): sudo systemctl start ${UNIT_NAME}"
+else
+    service_step="Install ${UNIT_TEMPLATE} (fill in the @placeholders@), or try it now: ${VENV_DIR}/bin/python ${APP_DIR}/app.py"
+fi
 cat <<EOF
 
 Falcon SSM is installed in ${APP_DIR}
@@ -95,7 +153,6 @@ Remaining steps (need root, not done by this script):
   2. Give this user write access to the Caddyfile, web_root and backup_dir.
   3. Allow passwordless sudo for only: systemctl start|stop|reload caddy
      (add a file under /etc/sudoers.d/ using visudo -f).
-  4. Run it under systemd with EnvironmentFile=${ENV_FILE}, or try it now:
-       ${VENV_DIR}/bin/python ${APP_DIR}/app.py
+  4. ${service_step}
   5. Proxy ${manager_domain} to ${host}:${port} from Caddy.
 EOF
