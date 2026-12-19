@@ -17,7 +17,8 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 - Login can support MFA using gr-code totp
 - Login method set in config file.
 - Single Dashboard
-- Buttons to Start, Stop, Reload Caddy Webserver
+- Button to Reload Caddy Webserver
+- Dashboard page auto reloads every 5 minutes
 - Option to view the Caddyfile
 - Ability to add and remove domains in the Caddyfile
   - Add Domain

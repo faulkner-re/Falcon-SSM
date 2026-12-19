@@ -368,19 +368,9 @@ async function handleServiceClick(button) {
     return;
   }
   const action = button.dataset.caddyAction;
-  if (action === "stop") {
-    const confirmed = await askConfirmation({
-      title: "Stop Caddy?",
-      body: "Every site on this server goes offline until Caddy starts again.",
-      confirmLabel: "Stop Caddy",
-    });
-    if (!confirmed) {
-      return;
-    }
-  }
   await runMutation(async () => {
     const result = await apiRequest(`/api/caddy/${action}`, "POST", {});
-    if (action === "start" || action === "reload") {
+    if (action === "reload") {
       setReloadPending(false);
     }
     return result.message;
@@ -472,7 +462,6 @@ function clearAllNotices() {
   mainElement.focus();
 }
 
-document.getElementById("refresh-button").addEventListener("click", refresh);
 document.getElementById("close-caddyfile").addEventListener("click", () => caddyfileDialog.close());
 dismissButton.addEventListener("click", clearAllNotices);
 siteTypeSelect.addEventListener("change", toggleFormOptions);

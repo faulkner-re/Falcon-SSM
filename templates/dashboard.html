@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="300">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="refresh-seconds" content="{{ refresh_seconds }}">
   <title>Dashboard - Falcon Static Site Manager</title>
@@ -16,7 +17,6 @@
     <h1>Falcon Static Site Manager</h1>
     <div class="topbar-actions">
       <span>{{ user }}</span>
-      <button type="button" id="refresh-button" class="button-secondary">Refresh</button>
       <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="button-secondary">Sign out</button>
@@ -31,8 +31,6 @@
         <p id="pending-note" class="service-pending" hidden>Changes waiting. Reload Caddy to apply.</p>
       </div>
       <div class="service-actions" role="group" aria-labelledby="service-heading">
-        <button type="button" class="button-secondary" data-caddy-action="start">Start</button>
-        <button type="button" class="button-secondary" data-caddy-action="stop">Stop</button>
         <button type="button" class="button-secondary" data-caddy-action="reload">Reload</button>
         <button type="button" class="button-secondary" id="view-caddyfile">View Caddyfile</button>
       </div>
