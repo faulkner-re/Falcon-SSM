@@ -83,7 +83,7 @@ def is_apex_domain(domain: str) -> bool:
 
 
 def site_id_for(domain: str) -> str:
-    """Build the site id (also the web root directory name) from a domain.
+    """Build the site id from a domain; also names the web root directory.
 
     Args:
         domain: A validated domain, e.g. ``blog.grhost.net``.
@@ -115,13 +115,13 @@ def validate_upstream(raw_upstream: str) -> str:
     return upstream
 
 
-def render_static_block(site_id: str, domains: tuple[str, ...], web_root: Path) -> str:
+def render_static_block(site_id: str, domains: tuple[str, ...], site_root: Path) -> str:
     """Render the static site template.
 
     Args:
         site_id: Site identifier.
         domains: Validated domains.
-        web_root: Base directory holding site roots.
+        site_root: Directory the site is served from.
 
     Returns:
         Caddyfile text including begin/end markers.
@@ -129,7 +129,7 @@ def render_static_block(site_id: str, domains: tuple[str, ...], web_root: Path) 
     return (
         f"# BEGIN falcon-ssm id={site_id} type=static domains={','.join(domains)}\n"
         f"{', '.join(domains)} {{\n"
-        f"\troot * {web_root / site_id}\n"
+        f"\troot * {site_root}\n"
         "\tfile_server\n"
         "\n"
         "\tencode zstd gzip\n"
@@ -371,8 +371,8 @@ class CaddyManager:
 
         Static sites get a web root named after the domain (``grhost.net`` ->
         ``grhost-net``). With ``redirect_to_www`` on a static apex domain, only
-        the ``www.`` site is built (``www-grhost-net``) and the apex domain
-        permanently redirects to it.
+        the ``www.`` site is built and the apex domain permanently redirects to
+        it; the web root is still named after the apex domain.
 
         Args:
             raw_domain: A single domain.
@@ -399,7 +399,8 @@ class CaddyManager:
             ]
         else:
             sites = [ManagedSite(site_id_for(domain), site_type, (domain,))]
-        blocks = [self._render_block(site, upstream) for site in sites]
+        site_root = self._settings.web_root / site_id_for(domain)
+        blocks = [self._render_block(site, upstream, site_root) for site in sites]
 
         with self._edit_lock:
             original = self.read_caddyfile()
@@ -409,20 +410,19 @@ class CaddyManager:
             conflicts = [site.domains[0] for site in sites if site.domains[0] in taken or site.site_id in existing_ids]
             if conflicts:
                 raise CaddyError(f"Already configured: {', '.join(conflicts)}")
-            for site in sites:
-                if site.site_type == "static":
-                    self._create_web_root(site.site_id)
+            if site_type == "static":
+                self._create_site_root(site_root)
             separator = "" if original.endswith("\n") or not original else "\n"
             self._apply(original, original + separator + "".join(f"\n{block}" for block in blocks))
         for site in sites:
             LOGGER.info("site_added id=%s type=%s domain=%s", site.site_id, site.site_type, site.domains[0])
         return sites
 
-    def _render_block(self, site: ManagedSite, upstream: str) -> str:
+    def _render_block(self, site: ManagedSite, upstream: str, site_root: Path) -> str:
         if site.site_type == "redirect":
             return render_redirect_block(site.site_id, site.domains[0])
         if site.site_type == "static":
-            return render_static_block(site.site_id, site.domains, self._settings.web_root)
+            return render_static_block(site.site_id, site.domains, site_root)
         return render_reverse_proxy_block(site.site_id, site.domains, upstream, self._settings.site_log_dir)
 
     def remove_site(self, site_id: str) -> None:
@@ -447,13 +447,12 @@ class CaddyManager:
             self._apply(original, "\n".join(remaining) + "\n")
         LOGGER.info("site_removed id=%s", site_id)
 
-    def _create_web_root(self, site_id: str) -> None:
-        web_root = self._settings.web_root / site_id
+    def _create_site_root(self, site_root: Path) -> None:
         try:
-            web_root.mkdir(mode=0o755, parents=False, exist_ok=True)
+            site_root.mkdir(mode=0o755, parents=False, exist_ok=True)
         except OSError as error:
-            LOGGER.error("web_root_create_failed path=%s error=%s", web_root, error)
-            raise CaddyError(f"Could not create {web_root}.") from error
+            LOGGER.error("web_root_create_failed path=%s error=%s", site_root, error)
+            raise CaddyError(f"Could not create {site_root}.") from error
 
     def _apply(self, original: str, updated: str) -> None:
         """Back up, write, validate; restore the original if validation fails."""
