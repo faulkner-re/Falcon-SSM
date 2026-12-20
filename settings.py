@@ -34,6 +34,8 @@ class Settings:
     log_file: Path
     log_lines: int
     refresh_seconds: int
+    turnstile_site_key: str
+    turnstile_hostnames: tuple[str, ...]
 
 
 def load_settings(config_path: Path) -> Settings:
@@ -58,6 +60,7 @@ def load_settings(config_path: Path) -> Settings:
         auth = parser["auth"]
         caddy = parser["caddy"]
         dashboard = parser["dashboard"]
+        turnstile = parser["turnstile"] if parser.has_section("turnstile") else {}
         settings = Settings(
             host=server.get("host", "127.0.0.1"),
             port=server.getint("port", 8743),
@@ -82,10 +85,16 @@ def load_settings(config_path: Path) -> Settings:
             log_file=Path(dashboard["log_file"]),
             log_lines=dashboard.getint("log_lines", 10),
             refresh_seconds=dashboard.getint("refresh_seconds", 180),
+            turnstile_site_key=turnstile.get("site_key", "").strip(),
+            turnstile_hostnames=tuple(
+                hostname.strip().lower() for hostname in turnstile.get("hostnames", "").split(",") if hostname.strip()
+            ),
         )
     except KeyError as error:
         raise ValueError(f"Missing config entry: {error}") from error
 
     if settings.auth_method not in AUTH_METHODS:
         raise ValueError(f"[auth] method must be one of {AUTH_METHODS}")
+    if settings.turnstile_site_key and not settings.turnstile_hostnames:
+        raise ValueError("[turnstile] hostnames must be set when site_key is configured")
     return settings

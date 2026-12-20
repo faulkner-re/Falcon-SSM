@@ -17,8 +17,10 @@
       <input id="username" name="username" type="text" autocomplete="username" maxlength="64" required autofocus{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+      {% if site_key %}<div class="cf-turnstile" data-sitekey="{{ site_key }}" data-action="login"></div>{% endif %}
       <button type="submit" class="button-primary">Sign in</button>
     </form>
   </main>
+  {% if site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 </body>
 </html>

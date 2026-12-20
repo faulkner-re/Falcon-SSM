@@ -19,12 +19,14 @@ from auth import LoginThrottle, build_authenticator, is_valid_credential_shape
 from caddy import SERVICE_ACTIONS, CaddyError, CaddyManager
 from settings import Settings, load_settings
 from system_info import collect_stats, tail_lines
+from turnstile import TurnstileVerifier
 
 LOGGER = logging.getLogger("ssm.app")
 BASE_DIR = Path(__file__).resolve().parent
 MIN_SECRET_KEY_LENGTH = 32
 MAX_FORM_BYTES = 16 * 1024
-CSP = "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
+CSP = f"default-src 'self'; style-src 'self'; script-src 'self' {TURNSTILE_ORIGIN}; frame-src {TURNSTILE_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 
 
 def create_app(settings: Settings | None = None) -> Flask:
@@ -37,7 +39,8 @@ def create_app(settings: Settings | None = None) -> Flask:
         The configured Flask app.
 
     Raises:
-        RuntimeError: If SSM_SECRET_KEY is missing or too short.
+        RuntimeError: If SSM_SECRET_KEY is missing or too short, or Turnstile is
+            configured without TURNSTILE_SECRET.
     """
     settings = settings or load_settings(Path(os.environ.get("SSM_CONFIG", BASE_DIR / "config.ini")))
     secret_key = os.environ.get("SSM_SECRET_KEY", "")
@@ -59,11 +62,21 @@ def create_app(settings: Settings | None = None) -> Flask:
     authenticator = build_authenticator(settings)
     throttle = LoginThrottle(settings.max_attempts, settings.lockout_seconds)
     caddy = CaddyManager(settings)
+    verifier = _build_turnstile(settings)
 
     _register_hooks(app)
-    _register_auth_routes(app, settings, authenticator, throttle)
+    _register_auth_routes(app, settings, authenticator, throttle, verifier)
     _register_dashboard_routes(app, settings, caddy)
     return app
+
+
+def _build_turnstile(settings: Settings) -> TurnstileVerifier | None:
+    if not settings.turnstile_site_key:
+        return None
+    secret = os.environ.get("TURNSTILE_SECRET", "")
+    if not secret:
+        raise RuntimeError("TURNSTILE_SECRET must be set when [turnstile] site_key is configured")
+    return TurnstileVerifier(secret, settings.turnstile_hostnames)
 
 
 def _csrf_token() -> str:
@@ -111,22 +124,33 @@ def _register_hooks(app: Flask) -> None:
     app.jinja_env.globals["csrf_token"] = _csrf_token
 
 
-def _register_auth_routes(app: Flask, settings: Settings, authenticator: Any, throttle: LoginThrottle) -> None:
+def _register_auth_routes(
+    app: Flask,
+    settings: Settings,
+    authenticator: Any,
+    throttle: LoginThrottle,
+    verifier: TurnstileVerifier | None,
+) -> None:
+    site_key = settings.turnstile_site_key if verifier else ""
+
     @app.route("/login", methods=["GET", "POST"])
     def login() -> Any:
         if request.method == "GET":
-            return render_template("login.html", error=None)
+            return render_template("login.html", error=None, site_key=site_key)
 
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         client = request.remote_addr or "unknown"
         if throttle.is_locked(username, client):
             LOGGER.warning("login_locked user=%s client=%s", username[:64], client)
-            return render_template("login.html", error="Too many attempts. Try again later."), 429
+            return render_template("login.html", error="Too many attempts. Try again later.", site_key=site_key), 429
+        if verifier and not verifier.verify(request.form.get("cf-turnstile-response"), client):
+            LOGGER.warning("login_turnstile_failed user=%s client=%s", username[:64], client)
+            return render_template("login.html", error="Bot check failed. Try again.", site_key=site_key), 400
         if not is_valid_credential_shape(username, password) or not authenticator.authenticate(username, password):
             throttle.record_failure(username, client)
             LOGGER.warning("login_failed user=%s client=%s", username[:64], client)
-            return render_template("login.html", error="Invalid username or password."), 401
+            return render_template("login.html", error="Invalid username or password.", site_key=site_key), 401
 
         throttle.reset(username, client)
         session.clear()

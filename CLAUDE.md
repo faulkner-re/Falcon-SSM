@@ -25,6 +25,7 @@ Flat modules, no packages. `app.py` is the entry point and wires everything in `
 
 - `settings.py` — `load_settings()` parses `config.ini` into a frozen `Settings` dataclass. Every new config key must be added to both the ini and the dataclass. Settings are passed explicitly into objects; there is no global config.
 - `auth.py` — `Authenticator` protocol with `PamAuthenticator` (non-root members of `admin_groups` only) and `EnvAuthenticator`; `build_authenticator()` picks one from config. `LoginThrottle` is an in-memory, lock-guarded failure tracker keyed by (username, client IP). The TOTP MFA listed in the README is not implemented.
+- `turnstile.py` — `TurnstileVerifier` checks the login widget token with Cloudflare siteverify (success, `login` action, hostname in `[turnstile] hostnames`) and fails closed. It runs after the lockout check and before authentication. Disabled when `site_key` is empty; otherwise `hostnames` and the `TURNSTILE_SECRET` env var are required at startup.
 - `caddy.py` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no `shell=True`, 30s timeout); `start`/`reload` run `caddy validate` first. Pure helper functions (domain/upstream validation, block renderers, marker parsing) sit at module level.
 - `system_info.py` — CPU/memory/disk stats and a bounded log tail for the dashboard.
 - Frontend: `templates/{login,dashboard}.html`, all JS in `static/main.js`, all CSS in `static/style.css`. The dashboard polls `GET /api/status` every `refresh_seconds` and calls the JSON API (`/api/caddy/<action>`, `/api/caddyfile`, `/api/sites`, `DELETE /api/sites/<id>`).
@@ -40,7 +41,7 @@ Flat modules, no packages. `app.py` is the entry point and wires everything in `
 ### Security conventions already in place
 
 - CSRF: `before_request` hook rejects any non-GET/HEAD/OPTIONS without a matching token from the `X-CSRF-Token` header or `csrf_token` form field. New mutating routes get this automatically; the JS sends the header from the `csrf-token` meta tag.
-- Strict CSP (`'self'` only), so no inline scripts or styles in templates.
+- Strict CSP (`'self'` only, plus `https://challenges.cloudflare.com` for Turnstile scripts and frames), so no inline scripts or styles in templates.
 - Routes use `@_login_required`; `/api/*` returns 401 JSON instead of redirecting.
 - `CaddyError` messages are shown to the user, so keep them safe to display; log details server-side with `key=value` style messages (`LOGGER.warning("site_add_rejected user=%s error=%s", ...)`).
 - `ProxyFix` trusts exactly one proxy hop (Caddy in front, app bound to loopback).
