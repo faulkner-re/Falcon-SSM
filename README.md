@@ -123,6 +123,16 @@ venv/bin/python app.py
 
 Settings live in `config.ini`. The app binds to loopback; proxy your manager subdomain to it from Caddy.
 
+### Login bot check (optional)
+
+The login page can require a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) check. It is off by default. To enable it:
+
+1. In the Cloudflare dashboard, add your manager domain to the widget's allowed hostnames.
+2. Set `site_key` and `hostnames` under `[turnstile]` in `config.ini`. `hostnames` lists where the login page is served, without ports (e.g. `manage.example.net`).
+3. Set `TURNSTILE_SECRET` in `.env` to the widget's secret key, then restart the app.
+
+The app refuses to start if `site_key` is set without `hostnames` or `TURNSTILE_SECRET`. Logins are rejected if the server cannot reach `challenges.cloudflare.com` over HTTPS; clear `site_key` and restart to turn the check off.
+
 Host prerequisites for the unprivileged service user:
 
 - Write access to the Caddyfile, `web_root`, and `backup_dir`.

@@ -20,18 +20,18 @@ class TurnstileVerifier:
     """Verifies Turnstile tokens through Cloudflare's siteverify endpoint."""
 
     secret: str
+    hostnames: tuple[str, ...]
     action: str = "login"
 
-    def verify(self, token: str | None, client_ip: str, hostname: str) -> bool:
+    def verify(self, token: str | None, client_ip: str) -> bool:
         """Check a widget token.
 
         Args:
             token: The cf-turnstile-response form value.
             client_ip: The visitor's IP address.
-            hostname: The hostname the widget must have been solved on.
 
         Returns:
-            True only if Cloudflare accepts the token for this action and hostname.
+            True only if Cloudflare accepts the token for the expected action and an allowed hostname.
         """
         if not token or len(token) > MAX_TOKEN_LENGTH:
             return False
@@ -46,7 +46,7 @@ class TurnstileVerifier:
         if not isinstance(result, dict) or result.get("success") is not True:
             LOGGER.warning("turnstile_rejected codes=%s", result.get("error-codes") if isinstance(result, dict) else None)
             return False
-        if result.get("action") != self.action or result.get("hostname") != hostname:
+        if result.get("action") != self.action or result.get("hostname") not in self.hostnames:
             LOGGER.warning("turnstile_mismatch action=%s hostname=%s", result.get("action"), result.get("hostname"))
             return False
         return True

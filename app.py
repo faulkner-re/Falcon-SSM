@@ -39,7 +39,8 @@ def create_app(settings: Settings | None = None) -> Flask:
         The configured Flask app.
 
     Raises:
-        RuntimeError: If SSM_SECRET_KEY is missing or too short.
+        RuntimeError: If SSM_SECRET_KEY is missing or too short, or Turnstile is
+            configured without TURNSTILE_SECRET.
     """
     settings = settings or load_settings(Path(os.environ.get("SSM_CONFIG", BASE_DIR / "config.ini")))
     secret_key = os.environ.get("SSM_SECRET_KEY", "")
@@ -75,7 +76,7 @@ def _build_turnstile(settings: Settings) -> TurnstileVerifier | None:
     secret = os.environ.get("TURNSTILE_SECRET", "")
     if not secret:
         raise RuntimeError("TURNSTILE_SECRET must be set when [turnstile] site_key is configured")
-    return TurnstileVerifier(secret)
+    return TurnstileVerifier(secret, settings.turnstile_hostnames)
 
 
 def _csrf_token() -> str:
@@ -143,7 +144,7 @@ def _register_auth_routes(
         if throttle.is_locked(username, client):
             LOGGER.warning("login_locked user=%s client=%s", username[:64], client)
             return render_template("login.html", error="Too many attempts. Try again later.", site_key=site_key), 429
-        if verifier and not verifier.verify(request.form.get("cf-turnstile-response"), client, request.host):
+        if verifier and not verifier.verify(request.form.get("cf-turnstile-response"), client):
             LOGGER.warning("login_turnstile_failed user=%s client=%s", username[:64], client)
             return render_template("login.html", error="Bot check failed. Try again.", site_key=site_key), 400
         if not is_valid_credential_shape(username, password) or not authenticator.authenticate(username, password):
