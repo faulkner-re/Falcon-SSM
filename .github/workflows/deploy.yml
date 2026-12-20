@@ -6,7 +6,7 @@ on:
       deploy_dir:
         description: Install directory on the runner machine
         required: true
-        default: /opt/falcon-ssm
+        default: /home/matt/GitHub/Falcon-SSM
       ref:
         description: Branch, tag, or SHA to deploy
         required: true
