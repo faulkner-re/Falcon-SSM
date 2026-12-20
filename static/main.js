@@ -250,13 +250,28 @@ function buildEmptyRow() {
   return row;
 }
 
+function buildDomainLink(domain) {
+  const link = document.createElement("a");
+  link.href = `https://${domain}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = domain;
+  return link;
+}
+
 function buildSiteRow(site) {
   const domainLabel = site.domains.join(", ");
   const row = document.createElement("tr");
   row.setAttribute("role", "row");
 
-  const domainCell = createCell("th", "rowheader", "", domainLabel);
+  const domainCell = createCell("th", "rowheader", "", "");
   domainCell.setAttribute("scope", "row");
+  site.domains.forEach((domain, index) => {
+    if (index > 0) {
+      domainCell.append(", ");
+    }
+    domainCell.append(buildDomainLink(domain));
+  });
 
   const removeButton = document.createElement("button");
   removeButton.type = "button";
