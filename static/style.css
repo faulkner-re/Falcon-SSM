@@ -354,16 +354,22 @@ label {
 }
 
 /* Managed sites table. Below 40rem each row becomes a stacked, labelled entry. */
+.sites-scroll {
+  max-height: 24rem;
+  margin-top: var(--space-2);
+  overflow: auto;
+  border: 1px solid var(--control-border);
+  padding-inline: var(--space-3);
+}
 .sites-table {
   width: 100%;
-  margin-top: var(--space-2);
   border-collapse: collapse;
 }
 .sites-table th,
 .sites-table td {
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-1) var(--space-2);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   overflow-wrap: anywhere;
   border-bottom: 1px solid var(--line);
 }
@@ -387,6 +393,12 @@ label {
 .sites-table th {
   font-size: var(--font-small);
   font-weight: 600;
+}
+.sites-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
 }
 .sites-table th[scope="row"] {
   font-size: 1rem;
@@ -424,7 +436,7 @@ label {
     width: 100%;
   }
   .sites-table tr {
-    padding: var(--space-3) 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--line);
   }
   .sites-table th,

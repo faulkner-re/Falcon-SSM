@@ -44,24 +44,6 @@
   </div>
 
   <main id="main" class="layout" tabindex="-1">
-    <section class="block block-wide" aria-labelledby="sites-heading">
-      <h2 id="sites-heading" tabindex="-1">Managed sites</h2>
-      <table class="sites-table" role="table">
-        <caption class="visually-hidden">Sites managed by this app, with their type and site ID</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            <th scope="col" role="columnheader">Domains</th>
-            <th scope="col" role="columnheader">Type</th>
-            <th scope="col" role="columnheader">Site ID</th>
-            <th scope="col" role="columnheader"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody id="sites-body" role="rowgroup">
-          <tr role="row"><td role="cell" colspan="4" class="empty-cell">Loading...</td></tr>
-        </tbody>
-      </table>
-    </section>
-
     <section class="block" aria-labelledby="add-heading">
       <h2 id="add-heading">Add domain</h2>
       <form id="add-site-form" class="stack-form">
@@ -98,6 +80,26 @@
         <dt>Disk available</dt><dd id="stat-disk">-</dd>
       </dl>
       <p class="hint">Updated <span id="updated-at">never</span></p>
+    </section>
+
+    <section class="block block-wide" aria-labelledby="sites-heading">
+      <h2 id="sites-heading" tabindex="-1">Managed sites</h2>
+      <div class="sites-scroll" tabindex="0" role="region" aria-label="Managed sites list">
+      <table class="sites-table" role="table">
+        <caption class="visually-hidden">Sites managed by this app, with their type and site ID</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Domains</th>
+            <th scope="col" role="columnheader">Type</th>
+            <th scope="col" role="columnheader">Site ID</th>
+            <th scope="col" role="columnheader"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="sites-body" role="rowgroup">
+          <tr role="row"><td role="cell" colspan="4" class="empty-cell">Loading...</td></tr>
+        </tbody>
+      </table>
+      </div>
     </section>
 
     <section class="block block-wide" aria-labelledby="log-heading">
