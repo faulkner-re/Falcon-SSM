@@ -21,11 +21,11 @@ def _read_cpu_times() -> tuple[int, int]:
     return idle, sum(fields)
 
 
-def cpu_percent() -> float | None:
+def cpu_percent() -> int | None:
     """Sample CPU utilization over a short interval.
 
     Returns:
-        Percent busy, or None if /proc is unavailable.
+        Percent busy as a whole number, or None if /proc is unavailable.
     """
     try:
         idle_before, total_before = _read_cpu_times()
@@ -36,11 +36,11 @@ def cpu_percent() -> float | None:
     total_delta = total_after - total_before
     if total_delta <= 0:
         return None
-    return round(100.0 * (1 - (idle_after - idle_before) / total_delta), 1)
+    return round(100.0 * (1 - (idle_after - idle_before) / total_delta))
 
 
-def memory_percent() -> float | None:
-    """Return used memory percent based on MemAvailable, or None on failure."""
+def memory_percent() -> int | None:
+    """Return used memory as a whole percent based on MemAvailable, or None on failure."""
     values: dict[str, int] = {}
     try:
         with open("/proc/meminfo", encoding="ascii") as meminfo:
@@ -53,7 +53,7 @@ def memory_percent() -> float | None:
     total = values.get("MemTotal", 0)
     if total <= 0 or "MemAvailable" not in values:
         return None
-    return round(100.0 * (1 - values["MemAvailable"] / total), 1)
+    return round(100.0 * (1 - values["MemAvailable"] / total))
 
 
 def disk_free_gb(path: Path) -> float | None:
