@@ -16,7 +16,6 @@
   <header class="topbar" id="topbar">
     <h1>Falcon Static Site Manager</h1>
     <div class="topbar-status">
-      <p id="service-heading" class="service-title">Checking Caddy</p>
       <p id="pending-note" class="service-pending" hidden>Changes waiting. Reload Caddy to apply.</p>
     </div>
     <div class="topbar-actions">
@@ -71,8 +70,11 @@
         <dt>CPU</dt><dd id="stat-cpu">-</dd>
         <dt>Memory</dt><dd id="stat-memory">-</dd>
         <dt>Disk available</dt><dd id="stat-disk">-</dd>
+        <dt>Caddy</dt><dd id="stat-caddy">Checking</dd>
+        <dt>Uptime</dt><dd id="stat-uptime">-</dd>
+        <dt>System time</dt><dd id="stat-server-time">-</dd>
+        <dt>Last updated</dt><dd id="updated-at">never</dd>
       </dl>
-      <p class="hint">Updated <span id="updated-at">never</span></p>
     </section>
 
     <section class="block block-wide" aria-labelledby="sites-heading">

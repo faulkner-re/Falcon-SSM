@@ -213,11 +213,6 @@ label {
   flex: 1 1 auto;
   min-width: 0;
 }
-.service-title {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
 .service-pending {
   margin: 0;
   font-size: var(--font-small);

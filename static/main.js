@@ -18,7 +18,7 @@ const NETWORK_ERROR_TEXT = "Could not reach the server. Check your connection.";
 const UNEXPECTED_RESPONSE_TEXT = "Unexpected response from the server.";
 
 const topbar = document.getElementById("topbar");
-const serviceHeading = document.getElementById("service-heading");
+const caddyStatusCell = document.getElementById("stat-caddy");
 const pendingNote = document.getElementById("pending-note");
 const statusRegion = document.getElementById("status-region");
 const errorRegion = document.getElementById("error-region");
@@ -344,7 +344,8 @@ function renderSites(sites) {
 }
 
 function renderStatus(data) {
-  serviceHeading.textContent = `Caddy is ${labelFor(SERVICE_STATE_PHRASES, data.caddy_status)}`;
+  const servicePhrase = labelFor(SERVICE_STATE_PHRASES, data.caddy_status);
+  caddyStatusCell.textContent = servicePhrase.charAt(0).toUpperCase() + servicePhrase.slice(1);
   applyReloadPending();
   document.getElementById("stat-cpu").textContent =
     data.stats.cpu_percent === null ? "n/a" : `${data.stats.cpu_percent}%`;
@@ -352,6 +353,8 @@ function renderStatus(data) {
     data.stats.memory_percent === null ? "n/a" : `${data.stats.memory_percent}%`;
   document.getElementById("stat-disk").textContent =
     data.stats.disk_free_gb === null ? "n/a" : `${data.stats.disk_free_gb} GB`;
+  document.getElementById("stat-uptime").textContent = data.stats.uptime ?? "n/a";
+  document.getElementById("stat-server-time").textContent = data.stats.server_time ?? "n/a";
   document.getElementById("log-output").textContent = data.log_lines.join("\n") || "(no log lines)";
   document.getElementById("updated-at").textContent = new Date().toLocaleTimeString();
   renderSites(data.sites);
