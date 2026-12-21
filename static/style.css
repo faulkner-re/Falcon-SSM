@@ -380,6 +380,18 @@ label {
 .sites-table a {
   color: inherit;
 }
+/* A small pill after an apex domain that redirects to its www site. */
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  font-size: var(--font-small);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: 0.0625rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+}
 .empty-cell {
   color: var(--muted);
 }

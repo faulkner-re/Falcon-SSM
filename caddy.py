@@ -50,6 +50,23 @@ class ManagedSite:
     domains: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class SiteListing:
+    """One dashboard row: a managed site, or an apex redirect paired with its ``www.`` site.
+
+    Attributes:
+        site_id: Id used to remove the row; for a pair, the apex redirect's id.
+        site_type: ``static``, ``reverse_proxy`` or ``redirect``.
+        domains: Domains to display; for a pair, only the apex domain.
+        www_redirect: True when the apex redirects to a managed ``www.`` static site.
+    """
+
+    site_id: str
+    site_type: str
+    domains: tuple[str, ...]
+    www_redirect: bool
+
+
 def normalize_domain(raw_domain: str) -> str:
     """Lowercase and validate a single domain name.
 
@@ -254,6 +271,60 @@ def find_managed_blocks(lines: list[str]) -> list[tuple[ManagedSite, int, int]]:
     return blocks
 
 
+def find_www_partner(site: ManagedSite, sites: list[ManagedSite]) -> ManagedSite | None:
+    """Find the static ``www.`` site that an apex redirect points at.
+
+    Args:
+        site: Any managed site; only ``redirect`` sites can have a partner.
+        sites: Every managed site in the Caddyfile.
+
+    Returns:
+        The managed static site for ``www.<apex>``, or None if there is none.
+    """
+    if site.site_type != "redirect" or len(site.domains) != 1:
+        return None
+    www_domains = (f"www.{site.domains[0]}",)
+    for candidate in sites:
+        if candidate.site_type == "static" and candidate.domains == www_domains:
+            return candidate
+    return None
+
+
+def group_www_redirects(sites: list[ManagedSite]) -> list[SiteListing]:
+    """Merge each apex redirect and its ``www.`` static site into one listing.
+
+    Args:
+        sites: Every managed site in the Caddyfile, in file order.
+
+    Returns:
+        One listing per site, except that a paired redirect and ``www.`` site
+        become a single static listing for the apex domain with ``www_redirect`` set.
+    """
+    partner_ids = set()
+    for site in sites:
+        partner = find_www_partner(site, sites)
+        if partner is not None:
+            partner_ids.add(partner.site_id)
+
+    listings: list[SiteListing] = []
+    for site in sites:
+        if site.site_id in partner_ids:
+            continue
+        if find_www_partner(site, sites) is None:
+            listings.append(SiteListing(site.site_id, site.site_type, site.domains, False))
+        else:
+            listings.append(SiteListing(site.site_id, "static", site.domains, True))
+    return listings
+
+
+def _remove_line_range(lines: list[str], start: int, end: int) -> list[str]:
+    """Drop lines ``start..end`` inclusive and collapse the blank lines left behind."""
+    remaining = lines[:start] + lines[end + 1 :]
+    while start < len(remaining) and start > 0 and remaining[start - 1] == "" and remaining[start] == "":
+        del remaining[start]
+    return remaining
+
+
 def find_site_addresses(lines: list[str]) -> set[str]:
     """Collect every site address declared at the top level of the Caddyfile.
 
@@ -364,6 +435,10 @@ class CaddyManager:
         lines = self.read_caddyfile().splitlines()
         return [site for site, _start, _end in find_managed_blocks(lines)]
 
+    def list_site_listings(self) -> list[SiteListing]:
+        """Return the managed sites as dashboard rows, with www redirect pairs merged."""
+        return group_www_redirects(self.list_sites())
+
     def add_site(
         self, raw_domain: str, site_type: str, raw_upstream: str = "", redirect_to_www: bool = False
     ) -> list[ManagedSite]:
@@ -428,6 +503,9 @@ class CaddyManager:
     def remove_site(self, site_id: str) -> None:
         """Remove a managed block by id, validating and rolling back on failure.
 
+        Removing an apex redirect also removes the ``www.`` static site it points
+        at, because the dashboard shows the two as one site.
+
         Args:
             site_id: Id of a block written by this application.
 
@@ -437,15 +515,21 @@ class CaddyManager:
         with self._edit_lock:
             original = self.read_caddyfile()
             lines = original.splitlines()
-            target = [(start, end) for site, start, end in find_managed_blocks(lines) if site.site_id == site_id]
+            blocks = find_managed_blocks(lines)
+            target = [(site, start, end) for site, start, end in blocks if site.site_id == site_id]
             if not target:
                 raise CaddyError("No managed site with that id.")
-            start, end = target[0]
-            remaining = lines[:start] + lines[end + 1 :]
-            while start < len(remaining) and start > 0 and remaining[start - 1] == "" and remaining[start] == "":
-                del remaining[start]
-            self._apply(original, "\n".join(remaining) + "\n")
-        LOGGER.info("site_removed id=%s", site_id)
+            target_site, target_start, target_end = target[0]
+            ranges = [(target_start, target_end)]
+            partner = find_www_partner(target_site, [site for site, _start, _end in blocks])
+            if partner is not None:
+                ranges.extend((start, end) for site, start, end in blocks if site.site_id == partner.site_id)
+            # Remove from the bottom up so earlier line numbers stay valid.
+            for start, end in sorted(ranges, reverse=True):
+                lines = _remove_line_range(lines, start, end)
+            self._apply(original, "\n".join(lines) + "\n")
+        partner_id = partner.site_id if partner is not None else "none"
+        LOGGER.info("site_removed id=%s www_partner=%s", site_id, partner_id)
 
     def _create_site_root(self, site_root: Path) -> None:
         try:
