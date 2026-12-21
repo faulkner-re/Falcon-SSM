@@ -259,6 +259,17 @@ function buildDomainLink(domain) {
   return link;
 }
 
+// Marks an apex domain that redirects to its www site, which serves the files.
+function buildWwwBadge() {
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  const context = document.createElement("span");
+  context.className = "visually-hidden";
+  context.textContent = "redirects to ";
+  badge.append(context, "www");
+  return badge;
+}
+
 function buildSiteRow(site) {
   const domainLabel = site.domains.join(", ");
   const row = document.createElement("tr");
@@ -272,6 +283,9 @@ function buildSiteRow(site) {
     }
     domainCell.append(buildDomainLink(domain));
   });
+  if (site.www_redirect) {
+    domainCell.append(" ", buildWwwBadge());
+  }
 
   const removeButton = document.createElement("button");
   removeButton.type = "button";
@@ -398,11 +412,13 @@ async function handleRemoveClick(site) {
     return;
   }
   const domainLabel = site.domains.join(", ");
+  // A www redirect row stands for two blocks: the apex redirect and the www site.
+  const removedLabel = site.www_redirect ? `${domainLabel} and www.${domainLabel} are` : `${domainLabel} is`;
   // Only static sites have web files on disk; proxies and redirects have none.
   const filesNote = site.type === "static" ? " Its web files stay on disk." : "";
   const confirmed = await askConfirmation({
     title: `Remove ${domainLabel}?`,
-    body: `${domainLabel} is taken out of the Caddyfile.${filesNote}`,
+    body: `${removedLabel} taken out of the Caddyfile.${filesNote}`,
     confirmLabel: "Remove site",
   });
   if (!confirmed) {

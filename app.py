@@ -188,7 +188,12 @@ def _register_dashboard_routes(app: Flask, settings: Settings, caddy: CaddyManag
             stats=collect_stats(settings.web_root if settings.web_root.exists() else Path("/")),
             log_lines=tail_lines(settings.log_file, settings.log_lines),
             sites=[
-                {"id": site.site_id, "type": site.site_type, "domains": list(site.domains)}
+                {
+                    "id": site.site_id,
+                    "type": site.site_type,
+                    "domains": list(site.domains),
+                    "www_redirect": site.www_redirect,
+                }
                 for site in _safe_list_sites(caddy)
             ],
         )
@@ -246,7 +251,7 @@ def _register_dashboard_routes(app: Flask, settings: Settings, caddy: CaddyManag
 
 def _safe_list_sites(caddy: CaddyManager) -> list[Any]:
     try:
-        return caddy.list_sites()
+        return caddy.list_site_listings()
     except CaddyError:
         return []
 
