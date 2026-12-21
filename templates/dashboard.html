@@ -13,29 +13,22 @@
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <h1>Falcon Static Site Manager</h1>
+    <div class="topbar-status">
+      <p id="service-heading" class="service-title">Checking Caddy</p>
+      <p id="pending-note" class="service-pending" hidden>Changes waiting. Reload Caddy to apply.</p>
+    </div>
     <div class="topbar-actions">
       <span>{{ user }}</span>
+      <button type="button" class="button-secondary" id="view-caddyfile" aria-label="View Caddyfile">View</button>
+      <button type="button" class="button-secondary" data-caddy-action="reload" aria-label="Reload Caddy">Reload</button>
       <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="button-secondary">Sign out</button>
+        <button type="submit" class="button-secondary">Logout</button>
       </form>
     </div>
   </header>
-
-  <section class="service-strip" id="service-strip" aria-labelledby="service-heading">
-    <div class="service-inner">
-      <div>
-        <h2 id="service-heading" class="service-title">Checking Caddy</h2>
-        <p id="pending-note" class="service-pending" hidden>Changes waiting. Reload Caddy to apply.</p>
-      </div>
-      <div class="service-actions" role="group" aria-labelledby="service-heading">
-        <button type="button" class="button-secondary" data-caddy-action="reload">Reload</button>
-        <button type="button" class="button-secondary" id="view-caddyfile">View Caddyfile</button>
-      </div>
-    </div>
-  </section>
 
   <div class="notices">
     <div id="status-region" class="notice notice-status" role="status" aria-label="Status message"></div>

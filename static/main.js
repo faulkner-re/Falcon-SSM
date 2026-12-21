@@ -17,7 +17,7 @@ const MUTATING_CONTROLS = "[data-caddy-action], #add-site-form button[type=submi
 const NETWORK_ERROR_TEXT = "Could not reach the server. Check your connection.";
 const UNEXPECTED_RESPONSE_TEXT = "Unexpected response from the server.";
 
-const serviceStrip = document.getElementById("service-strip");
+const topbar = document.getElementById("topbar");
 const serviceHeading = document.getElementById("service-heading");
 const pendingNote = document.getElementById("pending-note");
 const statusRegion = document.getElementById("status-region");
@@ -58,7 +58,7 @@ function isReloadPending() {
 
 function applyReloadPending() {
   const isPending = isReloadPending();
-  serviceStrip.classList.toggle("is-pending", isPending);
+  topbar.classList.toggle("is-pending", isPending);
   pendingNote.hidden = !isPending;
 }
 

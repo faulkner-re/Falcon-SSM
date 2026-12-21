@@ -185,7 +185,7 @@ label {
   opacity: 1;
 }
 
-/* Top bar and service strip. */
+/* Top bar: title, Caddy status, and actions. */
 .topbar {
   --focus: var(--focus-on-ink);
   display: flex;
@@ -209,46 +209,27 @@ label {
   margin: 0;
 }
 
-.service-strip {
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-}
-.service-inner {
-  display: grid;
-  gap: var(--space-4);
-  max-width: var(--content-width);
-  margin-inline: auto;
-  padding: var(--space-6) var(--space-4);
+.topbar-status {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .service-title {
   margin: 0;
-  font-size: clamp(1.5rem, 1.1rem + 2vw, 2.25rem);
   font-weight: 700;
-  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 .service-pending {
-  margin: var(--space-3) 0 0;
-  font-size: 1.125rem;
+  margin: 0;
+  font-size: var(--font-small);
   font-weight: 700;
 }
-.service-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-/* A pending reload inverts the strip. The top bar is also black, so a white rule separates them. */
-.topbar + .service-strip.is-pending {
-  border-top: 0.25rem solid var(--surface);
-}
-.service-strip.is-pending {
-  --focus: var(--focus-on-ink);
-  color: var(--surface);
-  background: var(--ink);
-  border-bottom: 0;
+/* A pending reload puts a white ring around Reload so it stands out on the black bar. */
+.topbar.is-pending [data-caddy-action="reload"] {
+  outline: 3px solid var(--surface);
+  outline-offset: 2px;
 }
 
-/* Notices sit between the strip and the page content, and stick while scrolling. */
+/* Notices sit between the top bar and the page content, and stick while scrolling. */
 .notices {
   position: sticky;
   top: 0;
@@ -303,14 +284,6 @@ label {
   min-width: 0;
   padding-top: var(--space-4);
   border-top: 2px solid var(--ink);
-}
-
-@media (min-width: 48rem) {
-  .service-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding-block: var(--space-8);
-  }
 }
 
 @media (min-width: 60rem) {
@@ -515,7 +488,6 @@ label {
   select,
   .log,
   .notice:not(:empty),
-  .service-strip.is-pending,
   .login-box {
     border: 2px solid ButtonText;
   }
