@@ -300,15 +300,17 @@ def group_www_redirects(sites: list[ManagedSite]) -> list[SiteListing]:
         One listing per site, except that a paired redirect and ``www.`` site
         become a single static listing for the apex domain with ``www_redirect`` set.
     """
-    partner_ids = set()
+    # Partners are matched by whole site (id, type and domains), not by id alone:
+    # a www site can share its id with the apex redirect.
+    partners: set[ManagedSite] = set()
     for site in sites:
         partner = find_www_partner(site, sites)
         if partner is not None:
-            partner_ids.add(partner.site_id)
+            partners.add(partner)
 
     listings: list[SiteListing] = []
     for site in sites:
-        if site.site_id in partner_ids:
+        if site in partners:
             continue
         if find_www_partner(site, sites) is None:
             listings.append(SiteListing(site.site_id, site.site_type, site.domains, False))
@@ -519,11 +521,13 @@ class CaddyManager:
             target = [(site, start, end) for site, start, end in blocks if site.site_id == site_id]
             if not target:
                 raise CaddyError("No managed site with that id.")
+            # A redirect can share its id with its www site; pick the redirect so both go.
+            target.sort(key=lambda item: item[0].site_type != "redirect")
             target_site, target_start, target_end = target[0]
             ranges = [(target_start, target_end)]
             partner = find_www_partner(target_site, [site for site, _start, _end in blocks])
             if partner is not None:
-                ranges.extend((start, end) for site, start, end in blocks if site.site_id == partner.site_id)
+                ranges.extend((start, end) for site, start, end in blocks if site == partner)
             # Remove from the bottom up so earlier line numbers stay valid.
             for start, end in sorted(ranges, reverse=True):
                 lines = _remove_line_range(lines, start, end)
