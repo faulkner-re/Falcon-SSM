@@ -327,10 +327,22 @@ label {
 }
 
 /* Managed sites table. Below 40rem each row becomes a stacked, labelled entry. */
+/* The table scrolls inside its own box so a long site list does not push the log off screen. */
+.table-scroll {
+  max-height: 24rem;
+  margin-top: var(--space-2);
+  overflow: auto;
+}
 .sites-table {
   width: 100%;
-  margin-top: var(--space-2);
   border-collapse: collapse;
+}
+/* Column headings stay visible while the rows scroll. */
+.sites-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--page);
 }
 .sites-table th,
 .sites-table td {
