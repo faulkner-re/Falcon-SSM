@@ -84,7 +84,7 @@ def load_settings(config_path: Path) -> Settings:
             site_log_dir=Path(caddy["site_log_dir"]),
             log_file=Path(dashboard["log_file"]),
             log_lines=dashboard.getint("log_lines", 10),
-            refresh_seconds=dashboard.getint("refresh_seconds", 180),
+            refresh_seconds=dashboard.getint("refresh_seconds", 300),
             turnstile_site_key=turnstile.get("site_key", "").strip(),
             turnstile_hostnames=tuple(
                 hostname.strip().lower() for hostname in turnstile.get("hostnames", "").split(",") if hostname.strip()
