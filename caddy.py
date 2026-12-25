@@ -375,21 +375,26 @@ class CaddyManager:
         return result.stdout.strip() or "unknown"
 
     def validate(self) -> None:
-        """Validate the live Caddyfile.
+        """Validate the live Caddyfile as the Caddy service user.
+
+        ``caddy validate`` opens (and creates) the configured log files, so running
+        it as the app's user fails on Caddy's logs, or leaves behind log files that
+        Caddy itself cannot write.
 
         Raises:
             CaddyError: If ``caddy validate`` fails.
         """
-        result = self._run(
-            [
-                self._settings.caddy_binary,
-                "validate",
-                "--config",
-                str(self._settings.caddyfile),
-                "--adapter",
-                "caddyfile",
-            ]
-        )
+        command = [
+            self._settings.caddy_binary,
+            "validate",
+            "--config",
+            str(self._settings.caddyfile),
+            "--adapter",
+            "caddyfile",
+        ]
+        if self._settings.caddy_user:
+            command = [self._settings.sudo_binary, "-n", "-u", self._settings.caddy_user, *command]
+        result = self._run(command)
         if result.returncode != 0:
             detail = (result.stderr or result.stdout).strip()[-MAX_ERROR_CHARS:]
             raise CaddyError(f"Caddyfile validation failed: {detail}")

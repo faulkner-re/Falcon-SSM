@@ -136,6 +136,11 @@ The app refuses to start if `site_key` is set without `hostnames` or `TURNSTILE_
 Host prerequisites for the unprivileged service user:
 
 - Write access to the Caddyfile, `web_root`, and `backup_dir`.
-- Passwordless sudo limited to `systemctl start|stop|reload caddy`.
+- Passwordless sudo limited to `systemctl start|stop|reload caddy`, and to `caddy validate` as the Caddy service user (`[caddy] caddy_user`). Validation opens the site log files, which only that user can write. Sudoers line for the latter (replace `ssm` with the service user):
+
+  ```
+  ssm ALL=(caddy) NOPASSWD: /usr/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  ```
+
 - Managed sites are wrapped in `# BEGIN/END falcon-ssm` markers; nothing else in the Caddyfile is modified.
 - Every Caddyfile change is backed up, validated with `caddy validate`, and rolled back on failure.

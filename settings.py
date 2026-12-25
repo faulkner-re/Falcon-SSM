@@ -27,6 +27,7 @@ class Settings:
     systemctl_binary: str
     sudo_binary: str
     service_name: str
+    caddy_user: str
     backup_dir: Path
     max_backups: int
     web_root: Path
@@ -78,6 +79,7 @@ def load_settings(config_path: Path) -> Settings:
             systemctl_binary=caddy["systemctl_binary"],
             sudo_binary=caddy["sudo_binary"],
             service_name=caddy.get("service_name", "caddy"),
+            caddy_user=caddy.get("caddy_user", "caddy").strip(),
             backup_dir=Path(caddy["backup_dir"]),
             max_backups=caddy.getint("max_backups", 20),
             web_root=Path(caddy["web_root"]),
