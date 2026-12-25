@@ -26,7 +26,7 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
   - file_server and reverse_proxy will have secure Caddyfile templates to append.
 - Small window to show last 10 log lines from a log file defined in a config file
 - Small widget to display CPU%, Memory%, and Available Disk Space (GB)
-  - Updates every 3 minutes
+  - Updates every 5 minutes
 - Small widget to show the status of the caddy service
 
 ## Caddyfile Snippet - Static Site

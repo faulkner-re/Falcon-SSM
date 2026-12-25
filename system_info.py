@@ -1,9 +1,10 @@
-"""System statistics, uptime, server time and log tailing using only /proc and the standard library."""
+"""System statistics, uptime, package updates, server time and log tailing."""
 
 from __future__ import annotations
 
 import logging
 import shutil
+import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,11 @@ BYTES_PER_GB = 1024**3
 SECONDS_PER_MINUTE = 60
 SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE
 SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
+APT_BINARY = "/usr/bin/apt"
+APT_TIMEOUT_SECONDS = 10
+# A fixed environment keeps the output in English and app secrets out of the child process.
+APT_ENVIRONMENT = {"LC_ALL": "C", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"}
+APT_UPGRADABLE_MARKER = "[upgradable from:"
 SERVER_TIME_FORMAT = "%Y-%m-%d %H:%M:%S %Z"
 
 
@@ -103,20 +109,46 @@ def format_duration(total_seconds: int) -> str:
     return ", ".join(parts) or "0 minutes"
 
 
+def package_updates() -> int | None:
+    """Count packages with an update available, using apt's local package lists.
+
+    The lists are not refreshed here, so the count is as current as the server's
+    last ``apt update``.
+
+    Returns:
+        Number of upgradable packages, or None if apt is unavailable or fails.
+    """
+    if not Path(APT_BINARY).exists():
+        return None
+    try:
+        result = subprocess.run(
+            [APT_BINARY, "list", "--upgradable"],
+            capture_output=True,
+            text=True,
+            timeout=APT_TIMEOUT_SECONDS,
+            check=True,
+            env=APT_ENVIRONMENT,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        LOGGER.warning("package_updates_failed error=%s", error)
+        return None
+    return sum(APT_UPGRADABLE_MARKER in line for line in result.stdout.splitlines())
+
+
 def server_time() -> str:
     """Return the server's current local time with its time zone."""
     return datetime.now().astimezone().strftime(SERVER_TIME_FORMAT)
 
 
 def collect_stats(disk_path: Path) -> dict[str, float | str | None]:
-    """Gather CPU, memory, disk, uptime and clock figures.
+    """Gather CPU, memory, disk, uptime, package update and clock figures.
 
     Args:
         disk_path: Path whose filesystem free space is reported.
 
     Returns:
         Mapping with ``cpu_percent``, ``memory_percent``, ``disk_free_gb``,
-        ``uptime`` (formatted text or None) and ``server_time``.
+        ``uptime`` (formatted text or None), ``package_updates`` and ``server_time``.
     """
     seconds_up = uptime_seconds()
     return {
@@ -124,6 +156,7 @@ def collect_stats(disk_path: Path) -> dict[str, float | str | None]:
         "memory_percent": memory_percent(),
         "disk_free_gb": disk_free_gb(disk_path),
         "uptime": None if seconds_up is None else format_duration(seconds_up),
+        "package_updates": package_updates(),
         "server_time": server_time(),
     }
 

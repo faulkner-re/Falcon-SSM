@@ -1,7 +1,7 @@
 "use strict";
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-const refreshSeconds = Number(document.querySelector('meta[name="refresh-seconds"]').content) || 180;
+const refreshSeconds = Number(document.querySelector('meta[name="refresh-seconds"]').content) || 300;
 const RELOAD_PENDING_KEY = "falcon-ssm-reload-pending";
 const SERVICE_STATE_PHRASES = {
   active: "running",
@@ -354,6 +354,7 @@ function renderStatus(data) {
   document.getElementById("stat-disk").textContent =
     data.stats.disk_free_gb === null ? "n/a" : `${data.stats.disk_free_gb} GB`;
   document.getElementById("stat-uptime").textContent = data.stats.uptime ?? "n/a";
+  document.getElementById("stat-package-updates").textContent = data.stats.package_updates ?? "n/a";
   document.getElementById("stat-server-time").textContent = data.stats.server_time ?? "n/a";
   document.getElementById("log-output").textContent = data.log_lines.join("\n") || "(no log lines)";
   document.getElementById("updated-at").textContent = new Date().toLocaleTimeString();
