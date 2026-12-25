@@ -18,7 +18,7 @@
       <p id="pending-note" class="service-pending" hidden>Changes waiting. Reload Caddy to apply.</p>
     </div>
     <div class="topbar-actions">
-      <span>{{ user }}</span>
+      <span class="topbar-user">{{ user }}</span>
       <button type="button" class="button-secondary" id="view-caddyfile" aria-label="View Caddyfile">View</button>
       <button type="button" class="button-secondary" data-caddy-action="reload" aria-label="Reload Caddy">Reload</button>
       <form method="post" action="{{ url_for('logout') }}">
@@ -35,6 +35,48 @@
   </div>
 
   <main id="main" class="layout" tabindex="-1">
+    <section class="block-wide" aria-labelledby="system-heading">
+      <h2 id="system-heading" class="visually-hidden">System</h2>
+      <dl class="stats">
+        <div class="stat stat-service" id="service-stat" data-tone="unknown">
+          <dt>Caddy</dt><dd id="stat-caddy">Checking</dd>
+        </div>
+        <div class="stat">
+          <dt>CPU</dt><dd id="stat-cpu">-</dd>
+          <dd class="meter" aria-hidden="true"><span id="meter-cpu" class="meter-fill"></span></dd>
+        </div>
+        <div class="stat">
+          <dt>Memory</dt><dd id="stat-memory">-</dd>
+          <dd class="meter" aria-hidden="true"><span id="meter-memory" class="meter-fill"></span></dd>
+        </div>
+        <div class="stat"><dt>Disk available</dt><dd id="stat-disk">-</dd></div>
+        <div class="stat stat-minor"><dt>Uptime</dt><dd id="stat-uptime">-</dd></div>
+        <div class="stat stat-minor"><dt>Package updates</dt><dd id="stat-package-updates">-</dd></div>
+        <div class="stat stat-minor"><dt>System time</dt><dd id="stat-server-time">-</dd></div>
+        <div class="stat stat-minor"><dt>Last updated</dt><dd id="updated-at">never</dd></div>
+      </dl>
+    </section>
+
+    <section class="block" aria-labelledby="sites-heading">
+      <h2 id="sites-heading" tabindex="-1">Managed sites</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="sites-heading">
+        <table class="sites-table" role="table">
+          <caption class="visually-hidden">Sites managed by this app, with their type and site ID</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Domains</th>
+              <th scope="col" role="columnheader">Type</th>
+              <th scope="col" role="columnheader">Site ID</th>
+              <th scope="col" role="columnheader"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="sites-body" role="rowgroup">
+            <tr role="row"><td role="cell" colspan="4" class="empty-cell">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="block" aria-labelledby="add-heading">
       <h2 id="add-heading">Add domain</h2>
       <form id="add-site-form" class="stack-form">
@@ -63,40 +105,6 @@
       </form>
     </section>
 
-    <section class="block" aria-labelledby="system-heading">
-      <h2 id="system-heading">System</h2>
-      <dl class="stats">
-        <dt>CPU</dt><dd id="stat-cpu">-</dd>
-        <dt>Memory</dt><dd id="stat-memory">-</dd>
-        <dt>Disk available</dt><dd id="stat-disk">-</dd>
-        <dt>Caddy</dt><dd id="stat-caddy">Checking</dd>
-        <dt>Uptime</dt><dd id="stat-uptime">-</dd>
-        <dt>Package updates available</dt><dd id="stat-package-updates">-</dd>
-        <dt>System time</dt><dd id="stat-server-time">-</dd>
-        <dt>Last updated</dt><dd id="updated-at">never</dd>
-      </dl>
-    </section>
-
-    <section class="block block-wide" aria-labelledby="sites-heading">
-      <h2 id="sites-heading" tabindex="-1">Managed sites</h2>
-      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="sites-heading">
-        <table class="sites-table" role="table">
-          <caption class="visually-hidden">Sites managed by this app, with their type and site ID</caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              <th scope="col" role="columnheader">Domains</th>
-              <th scope="col" role="columnheader">Type</th>
-              <th scope="col" role="columnheader">Site ID</th>
-              <th scope="col" role="columnheader"><span class="visually-hidden">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody id="sites-body" role="rowgroup">
-            <tr role="row"><td role="cell" colspan="4" class="empty-cell">Loading...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
     <section class="block block-wide" aria-labelledby="log-heading">
       <h2 id="log-heading">Recent log lines</h2>
       <pre id="log-output" class="log" tabindex="0" role="region" aria-label="Log output">-</pre>
@@ -116,7 +124,7 @@
     <p id="confirm-text"></p>
     <div class="dialog-actions">
       <button type="button" class="button-secondary" id="confirm-cancel">Cancel</button>
-      <button type="button" id="confirm-accept">Confirm</button>
+      <button type="button" class="button-danger" id="confirm-accept">Confirm</button>
     </div>
   </dialog>
 </body>

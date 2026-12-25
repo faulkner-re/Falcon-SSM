@@ -1,27 +1,53 @@
-/* Design tokens. Greys are chosen for WCAG AA: muted text is at least 4.5:1
-   and control borders and focus rings at least 3:1 on every background they sit on. */
+/* Design tokens. The palette follows a peregrine falcon: slate-blue plumage and a
+   yellow eye ring. Yellow is reserved for "needs your attention".
+   Text colors are at least 4.5:1 and control borders and focus rings at least 3:1
+   on every background they sit on (WCAG AA). */
 :root {
-  --ink: #111111;
-  --ink-soft: #333333;
+  --ink: #17222e;
+  --muted: #4f5e6e;
   --surface: #ffffff;
-  --surface-hover: #e6e6e6;
-  --page: #f4f4f4;
-  --muted: #595959;
-  --control-border: #767676;
-  --line: #cccccc;
-  --focus: #111111;
-  --focus-on-ink: #ffffff;
-  --disabled-fill: #595959;
-  --control-height: 2.75rem;
-  --content-width: 72rem;
-  --title-size: clamp(1.75rem, 1.2rem + 3vw, 3rem);
-  --font-small: 0.875rem;
+  --surface-hover: #e8eef5;
+  --page: #eef2f6;
+  --line: #d3dce6;
+  --control-border: #718092;
+  --bar: #1b2a3a;
+  --bar-hover: #2c4056;
+  --bar-line: #7f93a8;
+  --on-dark: #ffffff;
+  --accent: #1f5fbf;
+  --accent-hover: #174a96;
+  --accent-tint: #e3edfb;
+  --attention: #f7bd26;
+  --attention-hover: #ffd15c;
+  --ok: #1a7547;
+  --ok-tint: #e2f4ea;
+  --warning: #8a5200;
+  --warning-fill: #c97a00;
+  --warning-tint: #fdf0d2;
+  --danger: #b3261e;
+  --danger-hover: #8f1d17;
+  --danger-tint: #fce8e6;
+  --proxy: #6a3fb0;
+  --proxy-tint: #efe8fa;
+  --focus: var(--accent);
+  --control-height: 2.25rem;
+  --content-width: 76rem;
+  --font-body: 0.9375rem;
+  --font-control: 0.9375rem;
+  --font-small: 0.8125rem;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
-  --space-8: 2rem;
+}
+
+/* Touch screens get 44px targets, and 16px fields so iOS does not zoom on focus. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem;
+    --font-control: 1rem;
+  }
 }
 
 *,
@@ -42,26 +68,26 @@ html {
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--font-body);
+  line-height: 1.45;
   color: var(--ink);
   background: var(--page);
 }
 
 h1 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   line-height: 1.3;
 }
 
 h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.25rem;
+  margin: 0 0 var(--space-2);
+  font-size: 1.0625rem;
   line-height: 1.3;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -84,63 +110,82 @@ h2 {
   left: var(--space-2);
   z-index: 100;
   padding: var(--space-2) var(--space-4);
-  color: var(--surface);
-  background: var(--ink);
+  color: var(--on-dark);
+  background: var(--accent);
 }
 .skip-link:focus {
   top: var(--space-2);
 }
 
-/* Buttons and controls. Every target is at least 44px high. */
+/* Buttons and controls. Blue acts, red removes, outlined is secondary. */
 button {
   min-height: var(--control-height);
   min-width: var(--control-height);
-  white-space: nowrap;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-1) var(--space-3);
   font: inherit;
   font-weight: 600;
-  color: var(--surface);
-  background: var(--ink);
-  border: 2px solid var(--ink);
+  white-space: nowrap;
+  color: var(--on-dark);
+  background: var(--accent);
+  border: 1px solid var(--accent);
   cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
 }
 button:hover {
-  background: var(--ink-soft);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .button-secondary {
   color: var(--ink);
   background: var(--surface);
-  border-color: var(--ink);
+  border-color: var(--control-border);
 }
 .button-secondary:hover {
   background: var(--surface-hover);
+  border-color: var(--ink);
 }
-button[aria-disabled="true"] {
-  color: var(--surface);
-  background: var(--disabled-fill);
-  border-color: var(--disabled-fill);
-  cursor: progress;
+.button-danger {
+  background: var(--danger);
+  border-color: var(--danger);
 }
-.button-secondary[aria-disabled="true"] {
-  color: var(--muted);
+.button-danger:hover {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+.button-danger-outline {
+  color: var(--danger);
   background: var(--surface);
-  border-color: var(--muted);
+  border-color: var(--danger);
+}
+.button-danger-outline:hover {
+  color: var(--on-dark);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+button[aria-disabled="true"],
+button[aria-disabled="true"]:hover {
+  color: var(--muted);
+  background: var(--surface-hover);
+  border-color: var(--control-border);
+  cursor: progress;
 }
 
 input,
 select {
   display: block;
   width: 100%;
-  max-width: 40rem;
   min-height: var(--control-height);
   margin-top: var(--space-1);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--font-control);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--control-border);
   border-radius: 0;
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 label {
@@ -165,17 +210,20 @@ label {
   font-weight: 400;
   cursor: pointer;
 }
+.check-label + .hint {
+  margin-top: 0;
+}
 .check-label input[type="checkbox"] {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
   margin: 0;
   min-height: 0;
-  accent-color: var(--ink);
+  accent-color: var(--accent);
 }
 
 .hint {
-  margin: var(--space-1) 0 var(--space-3);
+  margin: var(--space-1) 0 0;
   font-size: var(--font-small);
   color: var(--muted);
 }
@@ -185,19 +233,19 @@ label {
   opacity: 1;
 }
 
-/* Top bar: title, Caddy status, and actions. */
+/* Top bar: title, pending note, and actions. */
 .topbar {
-  --focus: var(--focus-on-ink);
+  --focus: var(--attention);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
   /* Background stays full width; the content lines up with the page content column. */
   padding-inline: max(var(--space-4), calc((100% - var(--content-width)) / 2 + var(--space-4)));
-  color: var(--surface);
-  background: var(--ink);
+  color: var(--on-dark);
+  background: var(--bar);
 }
 .topbar-actions {
   display: flex;
@@ -208,6 +256,19 @@ label {
 .topbar-actions form {
   margin: 0;
 }
+.topbar-user {
+  margin-right: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.topbar .button-secondary:not([aria-disabled="true"]) {
+  color: var(--on-dark);
+  background: transparent;
+  border-color: var(--bar-line);
+}
+.topbar .button-secondary:not([aria-disabled="true"]):hover {
+  background: var(--bar-hover);
+  border-color: var(--on-dark);
+}
 
 .topbar-status {
   flex: 1 1 auto;
@@ -215,13 +276,19 @@ label {
 }
 .service-pending {
   margin: 0;
-  font-size: var(--font-small);
-  font-weight: 700;
+  font-weight: 600;
+  text-align: right;
+  color: var(--attention);
 }
-/* A pending reload puts a white ring around Reload so it stands out on the black bar. */
-.topbar.is-pending [data-caddy-action="reload"] {
-  outline: 3px solid var(--surface);
-  outline-offset: 2px;
+/* A pending reload turns Reload yellow, next to the note that explains it. */
+.topbar.is-pending [data-caddy-action="reload"]:not([aria-disabled="true"]) {
+  color: var(--ink);
+  background: var(--attention);
+  border-color: var(--attention);
+}
+.topbar.is-pending [data-caddy-action="reload"]:not([aria-disabled="true"]):hover {
+  background: var(--attention-hover);
+  border-color: var(--attention-hover);
 }
 
 /* Notices sit between the top bar and the page content, and stick while scrolling. */
@@ -249,61 +316,128 @@ label {
   max-height: 30vh;
   margin-top: var(--space-2);
   margin-right: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  padding: 0.375rem var(--space-3);
   overflow: auto;
   font-weight: 600;
-  color: var(--ink);
-  background: var(--surface);
-  border: 2px solid var(--ink);
+  color: var(--ok);
+  background: var(--ok-tint);
+  border: 1px solid var(--ok);
   overflow-wrap: anywhere;
 }
 .notice-error:not(:empty) {
-  color: var(--surface);
-  background: var(--ink);
+  color: var(--danger);
+  background: var(--danger-tint);
+  border-color: var(--danger);
 }
 .notice-dismiss {
   flex: none;
   margin-top: var(--space-2);
 }
 
-/* Content: one column on phones, two on wide screens. DOM order matches reading order. */
+/* Content: one column on phones. On wide screens the site list sits beside the
+   add form. DOM order matches reading order. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
+  gap: var(--space-3);
   max-width: var(--content-width);
   margin-inline: auto;
-  padding: var(--space-4) var(--space-4) var(--space-8);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
+.layout:focus-visible {
+  outline: none;
 }
 .block {
   min-width: 0;
-  padding-top: var(--space-4);
-  border-top: 2px solid var(--ink);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 @media (min-width: 60rem) {
   .layout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-8);
+    grid-template-columns: minmax(0, 1fr) 21rem;
   }
   .block-wide {
     grid-column: 1 / -1;
   }
 }
 
+/* System strip. The 1px gaps show the line color behind the cells. */
 .stats {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2) var(--space-6);
-  margin: 0 0 var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+  border: 1px solid var(--line);
 }
-.stats dt {
+@media (min-width: 48rem) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.stat {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  background: var(--surface);
+}
+.stat dt {
+  font-size: var(--font-small);
   color: var(--muted);
 }
-.stats dd {
+.stat dd {
   margin: 0;
-  font-weight: 700;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+.stat-minor {
+  padding-block: 0.375rem;
+}
+.stat-minor dd {
+  font-size: var(--font-body);
+}
+.stat dd.has-updates {
+  color: var(--warning);
+}
+
+/* The Caddy cell is filled with its state color, so it reads from across the room. */
+.stat-service {
+  color: var(--on-dark);
+  background: var(--muted);
+}
+.stat-service dt {
+  color: inherit;
+}
+.stat-service[data-tone="ok"] {
+  background: var(--ok);
+}
+.stat-service[data-tone="warning"] {
+  background: var(--warning);
+}
+.stat-service[data-tone="danger"] {
+  background: var(--danger);
+}
+
+.stat .meter {
+  height: 0.25rem;
+  margin-top: var(--space-1);
+  background: var(--line);
+}
+.meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ok);
+  transition: width 300ms ease-out;
+}
+.meter-fill[data-tone="warning"] {
+  background: var(--warning-fill);
+}
+.meter-fill[data-tone="danger"] {
+  background: var(--danger);
 }
 
 .log {
@@ -313,19 +447,22 @@ label {
   overflow: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--font-small);
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--control-border);
+  color: var(--on-dark);
+  background: var(--bar);
+  border: 1px solid var(--bar);
+}
+.log:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--attention);
 }
 
 /* Managed sites table. Below 40rem each row becomes a stacked, labelled entry. */
 /* The table scrolls inside its own box so a long site list does not push the log off screen. */
 .table-scroll {
   max-height: 24rem;
-  margin-top: var(--space-2);
   overflow: auto;
 }
 .sites-table {
@@ -337,13 +474,13 @@ label {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--page);
+  background: var(--surface);
 }
 .sites-table th,
 .sites-table td {
-  padding: var(--space-3) var(--space-2);
+  padding: 0.375rem var(--space-2);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   overflow-wrap: anywhere;
   border-bottom: 1px solid var(--line);
 }
@@ -364,18 +501,45 @@ label {
   overflow-wrap: normal;
   white-space: nowrap;
 }
-.sites-table th {
+.sites-table thead th {
   font-size: var(--font-small);
   font-weight: 600;
+  color: var(--muted);
 }
 .sites-table th[scope="row"] {
-  font-size: 1rem;
   font-weight: 600;
 }
 .sites-table a {
-  color: inherit;
+  color: var(--accent);
+  text-underline-offset: 0.2em;
 }
-/* A small pill after an apex domain that redirects to its www site. */
+.sites-table a:hover {
+  color: var(--accent-hover);
+  text-decoration-thickness: 2px;
+}
+/* Site types: blue serves files, purple proxies, amber redirects. */
+.type-tag {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  font-size: var(--font-small);
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.type-tag[data-site-type="static"] {
+  color: var(--accent-hover);
+  background: var(--accent-tint);
+}
+.type-tag[data-site-type="reverse_proxy"] {
+  color: var(--proxy);
+  background: var(--proxy-tint);
+}
+.type-tag[data-site-type="redirect"] {
+  color: var(--warning);
+  background: var(--warning-tint);
+}
+/* A small tag after an apex domain that redirects to its www site. */
 .badge {
   display: inline-block;
   padding: 0 var(--space-2);
@@ -384,8 +548,8 @@ label {
   line-height: 1.5;
   white-space: nowrap;
   vertical-align: 0.0625rem;
-  border: 1px solid var(--ink);
-  border-radius: 999px;
+  color: var(--warning);
+  background: var(--warning-tint);
 }
 .empty-cell {
   color: var(--muted);
@@ -453,10 +617,14 @@ label {
   width: min(24rem, 100%);
   padding: var(--space-6);
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--bar);
 }
 .login-box h1 {
   margin-bottom: var(--space-4);
+}
+.login-box .notice:not(:empty) {
+  margin-right: 0;
 }
 .login-box button {
   width: 100%;
@@ -467,14 +635,14 @@ label {
 .app-dialog {
   width: min(40rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
-  padding: var(--space-6);
+  padding: var(--space-4);
   overflow: auto;
   color: var(--ink);
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--control-border);
 }
 .app-dialog::backdrop {
-  background: rgba(17, 17, 17, 0.6);
+  background: rgba(27, 42, 58, 0.6);
 }
 .app-dialog .log {
   max-height: 50vh;
@@ -507,13 +675,18 @@ label {
   select,
   .log,
   .notice:not(:empty),
+  .type-tag,
+  .badge,
   .login-box {
     border: 2px solid ButtonText;
   }
-  button[aria-disabled="true"],
-  .button-secondary[aria-disabled="true"] {
+  button[aria-disabled="true"] {
     color: GrayText;
     border-color: GrayText;
+  }
+  .meter-fill {
+    background: Highlight;
+    forced-color-adjust: none;
   }
   :focus-visible {
     outline-color: Highlight;
