@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 from dotenv import load_dotenv
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, session, url_for
+from waitress import serve
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from auth import LoginThrottle, build_authenticator, is_valid_credential_shape
@@ -257,12 +258,13 @@ def _safe_list_sites(caddy: CaddyManager) -> list[Any]:
 
 
 def main() -> None:
-    """Run the manager on the host and port from config.ini."""
+    """Serve the manager with waitress on the host and port from config.ini."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     load_dotenv(Path(os.environ.get("SSM_ENV_FILE", BASE_DIR / ".env")), override=False)
     settings = load_settings(Path(os.environ.get("SSM_CONFIG", BASE_DIR / "config.ini")))
     app = create_app(settings)
-    app.run(host=settings.host, port=settings.port, debug=False, threaded=True)
+    # Waitress strips X-Forwarded-* headers by default; ProxyFix needs them for the client IP.
+    serve(app, host=settings.host, port=settings.port, clear_untrusted_proxy_headers=False)
 
 
 if __name__ == "__main__":
