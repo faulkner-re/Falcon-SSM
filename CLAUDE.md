@@ -28,7 +28,7 @@ Flat modules, no packages. `app.py` is the entry point and wires everything in `
 - `turnstile.py` — `TurnstileVerifier` checks the login widget token with Cloudflare siteverify (success, `login` action, hostname in `[turnstile] hostnames`) and fails closed. It runs after the lockout check and before authentication. Disabled when `site_key` is empty; otherwise `hostnames` and the `TURNSTILE_SECRET` env var are required at startup.
 - `caddy.py` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no `shell=True`, 30s timeout); `start`/`reload` run `caddy validate` first. Pure helper functions (domain/upstream validation, block renderers, marker parsing) sit at module level.
 - `system_info.py` — CPU/memory/disk stats, pending apt update count (`n/a` without apt) and a bounded log tail for the dashboard.
-- Frontend: `templates/{login,dashboard}.html`, all JS in `static/main.js`, all CSS in `static/style.css`. The dashboard polls `GET /api/status` every `refresh_seconds` and calls the JSON API (`/api/caddy/<action>`, `/api/caddyfile`, `/api/sites`, `DELETE /api/sites/<id>`).
+- Frontend: `templates/{login,dashboard}.html`, shared head metadata in `templates/_meta.html`, all JS in `static/main.js`, all CSS in `static/style.css`. The dashboard polls `GET /api/status` every `refresh_seconds` and calls the JSON API (`/api/caddy/<action>`, `/api/caddyfile`, `/api/sites`, `DELETE /api/sites/<id>`).
 
 ### Caddyfile editing model (the core invariant)
 

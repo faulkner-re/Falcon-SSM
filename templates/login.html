@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% with description = "Sign in to Falcon Static Site Manager." %}{% include "_meta.html" %}{% endwith %}
   <title>{% if error %}Error: {% endif %}Sign in - Falcon Static Site Manager</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
