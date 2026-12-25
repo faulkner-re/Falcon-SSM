@@ -12,13 +12,26 @@ const SERVICE_STATE_PHRASES = {
   reloading: "reloading",
   unknown: "in an unknown state",
 };
+// Tones pick the status colors in style.css. States not listed here stay neutral.
+const SERVICE_STATE_TONES = {
+  active: "ok",
+  inactive: "danger",
+  failed: "danger",
+  activating: "warning",
+  deactivating: "warning",
+  reloading: "warning",
+};
+const USAGE_WARNING_PERCENT = 75;
+const USAGE_DANGER_PERCENT = 90;
 const SITE_TYPE_LABELS = { static: "Static site", reverse_proxy: "Reverse proxy", redirect: "Redirect" };
 const MUTATING_CONTROLS = "[data-caddy-action], #add-site-form button[type=submit], button[data-site-id]";
 const NETWORK_ERROR_TEXT = "Could not reach the server. Check your connection.";
 const UNEXPECTED_RESPONSE_TEXT = "Unexpected response from the server.";
 
 const topbar = document.getElementById("topbar");
+const serviceStat = document.getElementById("service-stat");
 const caddyStatusCell = document.getElementById("stat-caddy");
+const packageUpdatesCell = document.getElementById("stat-package-updates");
 const pendingNote = document.getElementById("pending-note");
 const statusRegion = document.getElementById("status-region");
 const errorRegion = document.getElementById("error-region");
@@ -270,6 +283,14 @@ function buildWwwBadge() {
   return badge;
 }
 
+function buildTypeTag(siteType) {
+  const tag = document.createElement("span");
+  tag.className = "type-tag";
+  tag.dataset.siteType = siteType;
+  tag.textContent = labelFor(SITE_TYPE_LABELS, siteType);
+  return tag;
+}
+
 function buildSiteRow(site) {
   const domainLabel = site.domains.join(", ");
   const row = document.createElement("tr");
@@ -290,7 +311,7 @@ function buildSiteRow(site) {
   const removeButton = document.createElement("button");
   removeButton.type = "button";
   removeButton.textContent = "Remove";
-  removeButton.className = "button-secondary";
+  removeButton.className = "button-danger-outline";
   removeButton.setAttribute("aria-label", `Remove ${domainLabel}`);
   removeButton.dataset.siteId = site.id;
   if (mutationInFlight) {
@@ -302,9 +323,12 @@ function buildSiteRow(site) {
   const actionCell = createCell("td", "cell", "", "");
   actionCell.append(removeButton);
 
+  const typeCell = createCell("td", "cell", "Type", "");
+  typeCell.append(buildTypeTag(site.type));
+
   row.append(
     domainCell,
-    createCell("td", "cell", "Type", labelFor(SITE_TYPE_LABELS, site.type)),
+    typeCell,
     createCell("td", "cell", "Site ID", site.id),
     actionCell,
   );
@@ -343,18 +367,34 @@ function renderSites(sites) {
   (restored ?? sitesHeading).focus();
 }
 
+function usageTone(percent) {
+  if (percent >= USAGE_DANGER_PERCENT) {
+    return "danger";
+  }
+  return percent >= USAGE_WARNING_PERCENT ? "warning" : "ok";
+}
+
+// Shows a percentage as text and as a bar. The CSP blocks style attributes in
+// markup, but setting a style property from script is allowed.
+function renderUsage(name, percent) {
+  const fill = document.getElementById(`meter-${name}`);
+  document.getElementById(`stat-${name}`).textContent = percent === null ? "n/a" : `${percent}%`;
+  fill.style.width = `${percent ?? 0}%`;
+  fill.dataset.tone = usageTone(percent ?? 0);
+}
+
 function renderStatus(data) {
   const servicePhrase = labelFor(SERVICE_STATE_PHRASES, data.caddy_status);
   caddyStatusCell.textContent = servicePhrase.charAt(0).toUpperCase() + servicePhrase.slice(1);
+  serviceStat.dataset.tone = labelFor(SERVICE_STATE_TONES, data.caddy_status);
   applyReloadPending();
-  document.getElementById("stat-cpu").textContent =
-    data.stats.cpu_percent === null ? "n/a" : `${data.stats.cpu_percent}%`;
-  document.getElementById("stat-memory").textContent =
-    data.stats.memory_percent === null ? "n/a" : `${data.stats.memory_percent}%`;
+  renderUsage("cpu", data.stats.cpu_percent);
+  renderUsage("memory", data.stats.memory_percent);
   document.getElementById("stat-disk").textContent =
     data.stats.disk_free_gb === null ? "n/a" : `${data.stats.disk_free_gb} GB`;
   document.getElementById("stat-uptime").textContent = data.stats.uptime ?? "n/a";
-  document.getElementById("stat-package-updates").textContent = data.stats.package_updates ?? "n/a";
+  packageUpdatesCell.textContent = data.stats.package_updates ?? "n/a";
+  packageUpdatesCell.classList.toggle("has-updates", data.stats.package_updates > 0);
   document.getElementById("stat-server-time").textContent = data.stats.server_time ?? "n/a";
   document.getElementById("log-output").textContent = data.log_lines.join("\n") || "(no log lines)";
   document.getElementById("updated-at").textContent = new Date().toLocaleTimeString();

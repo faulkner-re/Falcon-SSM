@@ -10,7 +10,7 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 - All JavaScript in a single main.js
 - All styles in a single style.css
 - config via ini or yml
-- Very basic black, white, and grey design. No frameworks.
+- Compact, square-cornered design. Color is used to show status and meaning. No frameworks.
 - Login Page
 - Login can map to local PAM
 - Login can map to an account defined in .env file
