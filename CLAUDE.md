@@ -11,7 +11,7 @@ Falcon Static Site Manager: a small Flask app that runs on shared web hosts to s
 ```shell
 python3 -m venv venv && venv/bin/pip install -r requirements.txt
 cp .env.example .env                      # set SSM_SECRET_KEY (>= 32 chars)
-SSM_SECRET_KEY=... venv/bin/python app.py # serves on [server] host/port from config.ini (127.0.0.1:8743)
+SSM_SECRET_KEY=... venv/bin/python app.py # serves on [server] host/port from config.ini (127.0.0.1:5210)
 ```
 
 - `first_time_install.sh` also installs `deploy/falcon-ssm.service` (a template with `@APP_DIR@`/`@CONFIG_PATH@`/`@SERVICE_USER@`/`@SERVICE_GROUP@` placeholders) via sudo; `--no-systemd` skips it, and it is skipped if the paths contain whitespace or special characters. The unit pins `SSM_CONFIG`. The unit must not set `NoNewPrivileges=true`, because the app uses `sudo -n systemctl`.
@@ -21,7 +21,7 @@ SSM_SECRET_KEY=... venv/bin/python app.py # serves on [server] host/port from co
 
 ## Architecture
 
-Flat modules, no packages. `app.py` is the entry point and wires everything in `create_app()`:
+Flat modules, no packages. `app.py` is the entry point and wires everything in `create_app()`; `main()` serves it with waitress (single process, which the in-memory lock and login throttle rely on):
 
 - `settings.py` — `load_settings()` parses `config.ini` into a frozen `Settings` dataclass. Every new config key must be added to both the ini and the dataclass. Settings are passed explicitly into objects; there is no global config.
 - `auth.py` — `Authenticator` protocol with `PamAuthenticator` (non-root members of `admin_groups` only) and `EnvAuthenticator`; `build_authenticator()` picks one from config. `LoginThrottle` is an in-memory, lock-guarded failure tracker keyed by (username, client IP). The TOTP MFA listed in the README is not implemented.

@@ -63,7 +63,7 @@ def load_settings(config_path: Path) -> Settings:
         turnstile = parser["turnstile"] if parser.has_section("turnstile") else {}
         settings = Settings(
             host=server.get("host", "127.0.0.1"),
-            port=server.getint("port", 8743),
+            port=server.getint("port", 5210),
             manager_domain=server.get("manager_domain", ""),
             secure_cookies=server.getboolean("secure_cookies", True),
             session_minutes=server.getint("session_minutes", 30),
