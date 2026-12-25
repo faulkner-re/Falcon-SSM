@@ -15,7 +15,7 @@ SSM_SECRET_KEY=... venv/bin/python app.py # serves on [server] host/port from co
 ```
 
 - `first_time_install.sh` also installs `deploy/falcon-ssm.service` (a template with `@APP_DIR@`/`@CONFIG_PATH@`/`@SERVICE_USER@`/`@SERVICE_GROUP@` placeholders) via sudo; `--no-systemd` skips it, and it is skipped if the paths contain whitespace or special characters. The unit pins `SSM_CONFIG`. The unit must not set `NoNewPrivileges=true`, because the app uses `sudo -n systemctl`.
-- `SSM_CONFIG` overrides the config path (default `./config.ini`). For local dev, point it at a copy with `secure_cookies = false`, `method = env`, and writable temp paths for `caddyfile`, `backup_dir`, `web_root`, `site_log_dir`, `log_file`.
+- `SSM_CONFIG` overrides the config path (default `./config.ini`). For local dev, point it at a copy with `secure_cookies = false`, `method = env`, an empty `caddy_user`, and writable temp paths for `caddyfile`, `backup_dir`, `web_root`, `site_log_dir`, `log_file`.
 - `[auth] method = env` needs `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (a werkzeug hash; generation one-liner in `.env.example`).
 - There is no test suite, linter config, or build step yet. Stats in `system_info.py` read `/proc`, so CPU/memory show as unavailable on macOS; that is expected.
 
@@ -26,7 +26,7 @@ Flat modules, no packages. `app.py` is the entry point and wires everything in `
 - `settings.py` — `load_settings()` parses `config.ini` into a frozen `Settings` dataclass. Every new config key must be added to both the ini and the dataclass. Settings are passed explicitly into objects; there is no global config.
 - `auth.py` — `Authenticator` protocol with `PamAuthenticator` (non-root members of `admin_groups` only) and `EnvAuthenticator`; `build_authenticator()` picks one from config. `LoginThrottle` is an in-memory, lock-guarded failure tracker keyed by (username, client IP). The TOTP MFA listed in the README is not implemented.
 - `turnstile.py` — `TurnstileVerifier` checks the login widget token with Cloudflare siteverify (success, `login` action, hostname in `[turnstile] hostnames`) and fails closed. It runs after the lockout check and before authentication. Disabled when `site_key` is empty; otherwise `hostnames` and the `TURNSTILE_SECRET` env var are required at startup.
-- `caddy.py` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no `shell=True`, 30s timeout); `start`/`reload` run `caddy validate` first. Pure helper functions (domain/upstream validation, block renderers, marker parsing) sit at module level.
+- `caddy.py` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no `shell=True`, 30s timeout); `start`/`reload` run `caddy validate` first. Validation runs as `[caddy] caddy_user` via `sudo -n -u` because it opens the site log files; an empty value runs it directly. Pure helper functions (domain/upstream validation, block renderers, marker parsing) sit at module level.
 - `system_info.py` — CPU/memory/disk stats, pending apt update count (`n/a` without apt) and a bounded log tail for the dashboard.
 - Frontend: `templates/{login,dashboard}.html`, shared head metadata in `templates/_meta.html`, all JS in `static/main.js`, all CSS in `static/style.css`. The dashboard polls `GET /api/status` every `refresh_seconds` and calls the JSON API (`/api/caddy/<action>`, `/api/caddyfile`, `/api/sites`, `DELETE /api/sites/<id>`).
 
