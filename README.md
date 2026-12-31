@@ -144,3 +144,7 @@ Host prerequisites for the unprivileged service user:
 
 - Managed sites are wrapped in `# BEGIN/END falcon-ssm` markers; nothing else in the Caddyfile is modified.
 - Every Caddyfile change is backed up, validated with `caddy validate`, and rolled back on failure.
+
+## License
+
+Falcon-SSM is source-available under the [MIT License with the Commons Clause](LICENSE). You may use it to run your own servers, change it, and share it for free. You may not sell it, or charge others for hosting or supporting it.
