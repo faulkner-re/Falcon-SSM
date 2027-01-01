@@ -551,6 +551,24 @@ label {
   color: var(--warning);
   background: var(--warning-tint);
 }
+/* The latest deployment, under the domain of a site with a repository. */
+.deploy-note {
+  display: block;
+  font-size: var(--font-small);
+  font-weight: 400;
+  color: var(--muted);
+}
+.deploy-note[data-tone="warning"] {
+  color: var(--warning);
+}
+.deploy-note[data-tone="danger"] {
+  color: var(--danger);
+}
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
 .empty-cell {
   color: var(--muted);
 }
@@ -631,7 +649,7 @@ label {
   margin-top: var(--space-4);
 }
 
-/* Dialogs share one style for the Caddyfile view and the confirmation. */
+/* Dialogs share one style for the Caddyfile, deployment logs and the confirmation. */
 .app-dialog {
   width: min(40rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);

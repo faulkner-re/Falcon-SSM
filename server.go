@@ -8,6 +8,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"html/template"
 	"log/slog"
 	"net"
@@ -38,13 +39,14 @@ type Server struct {
 	throttle      *LoginThrottle
 	verifier      *TurnstileVerifier
 	caddy         *CaddyManager
+	deployer      *Deployer
 	sessions      *sessions.CookieStore
 	templates     *template.Template
 }
 
 // NewServer wires the application together. A nil verifier turns the login bot
 // check off.
-func NewServer(settings Settings, secretKey string, authenticator *Authenticator, verifier *TurnstileVerifier) (*Server, error) {
+func NewServer(settings Settings, sources map[string]SiteSource, secretKey string, authenticator *Authenticator, verifier *TurnstileVerifier) (*Server, error) {
 	templates, err := template.ParseFS(embeddedFiles, "templates/*.html")
 	if err != nil {
 		return nil, err
@@ -58,12 +60,14 @@ func NewServer(settings Settings, secretKey string, authenticator *Authenticator
 	}
 	// Sets both the cookie lifetime and the age limit checked on the server.
 	store.MaxAge(int(settings.SessionLifetime.Seconds()))
+	caddy := NewCaddyManager(settings)
 	return &Server{
 		settings:      settings,
 		authenticator: authenticator,
 		throttle:      NewLoginThrottle(settings.MaxAttempts, settings.Lockout),
 		verifier:      verifier,
-		caddy:         NewCaddyManager(settings),
+		caddy:         caddy,
+		deployer:      NewDeployer(settings, sources, caddy),
 		sessions:      store,
 		templates:     templates,
 	}, nil
@@ -84,6 +88,8 @@ func (server *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/caddy/{action}", server.requireLogin(server.caddyAction))
 	mux.HandleFunc("POST /api/sites", server.requireLogin(server.addSite))
 	mux.HandleFunc("DELETE /api/sites/{id}", server.requireLogin(server.removeSite))
+	mux.HandleFunc("GET /api/sites/{id}/deploy", server.requireLogin(server.deployment))
+	mux.HandleFunc("POST /api/sites/{id}/deploy", server.requireLogin(server.startDeployment))
 	return secureHeaders(limitBody(server.enforceCSRF(mux)))
 }
 
@@ -327,6 +333,9 @@ func (server *Server) status(writer http.ResponseWriter, _ *http.Request) {
 	if err != nil {
 		sites = []SiteListing{}
 	}
+	for index := range sites {
+		sites[index].Deploy = server.deployer.Info(sites[index].ID)
+	}
 	writeJSON(writer, http.StatusOK, map[string]any{
 		"caddy_status": server.caddy.ServiceStatus(),
 		"stats":        CollectStats(diskPath),
@@ -394,4 +403,29 @@ func (server *Server) removeSite(writer http.ResponseWriter, request *http.Reque
 	}
 	logger.Info("site_remove")
 	writeJSON(writer, http.StatusOK, map[string]string{"message": "Removed " + siteID + ". Reload Caddy to apply."})
+}
+
+func (server *Server) deployment(writer http.ResponseWriter, request *http.Request) {
+	siteID := request.PathValue("id")
+	info := server.deployer.Info(siteID)
+	if info == nil {
+		writeError(writer, http.StatusNotFound, "This site has no repository in sites.ini.")
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"deploy": info, "log": server.deployer.Log(siteID)})
+}
+
+func (server *Server) startDeployment(writer http.ResponseWriter, request *http.Request) {
+	siteID := request.PathValue("id")
+	user := server.currentUser(request)
+	if err := server.deployer.Start(siteID, user); err != nil {
+		slog.Warn("deploy_rejected", "user", user, "id", firstRunes(siteID, 64), "error", err)
+		statusCode := http.StatusBadRequest
+		if errors.Is(err, errDeployBusy) {
+			statusCode = http.StatusConflict
+		}
+		writeError(writer, statusCode, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusAccepted, map[string]string{"message": "Deploying " + siteID + "."})
 }

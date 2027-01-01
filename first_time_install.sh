@@ -21,8 +21,7 @@ CONFIG_PATH="${SSM_CONFIG:-${APP_DIR}/config.ini}"
 BINARY="${APP_DIR}/falcon-ssm"
 ENV_FILE="${APP_DIR}/.env"
 UNIT_NAME="falcon-ssm.service"
-UNIT_TEMPLATE="${APP_DIR}/deploy/${UNIT_NAME}"
-UNIT_TARGET="/etc/systemd/system/${UNIT_NAME}"
+BUILD_UNIT_NAME="falcon-ssm-build.service"
 INSTALL_SYSTEMD=1
 
 for argument in "$@"; do
@@ -41,6 +40,7 @@ if [[ "${EUID}" -eq 0 ]]; then
 fi
 
 [[ -f "${CONFIG_PATH}" ]] || die "config file not found: ${CONFIG_PATH}"
+CONFIG_ABS="$(cd "$(dirname "${CONFIG_PATH}")" && pwd)/$(basename "${CONFIG_PATH}")"
 
 # Read a value from config.ini: config_value <section> <key>
 config_value() {
@@ -99,6 +99,15 @@ if [[ -n "${web_root}" && ! -d "${web_root}" ]]; then
         || warn "could not create ${web_root}; run: sudo install -d -o $(id -un) -g $(id -gn) -m 755 ${web_root}"
 fi
 
+# Deployments need a folder that only this user can read.
+work_dir="$(config_value deploy work_dir)"
+work_dir="${work_dir:-/var/lib/falcon-ssm}"
+if [[ ! -d "${work_dir}" ]]; then
+    log "Creating ${work_dir} (sudo)"
+    sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 700 "${work_dir}" \
+        || warn "could not create ${work_dir}; run: sudo install -d -o $(id -un) -g $(id -gn) -m 700 ${work_dir}"
+fi
+
 # The app rewrites the Caddyfile in place, so only the file needs to be owned
 # by this user; the mode (and group, which Caddy reads) is left alone.
 caddyfile="$(config_value caddy caddyfile)"
@@ -126,10 +135,30 @@ for check in "caddy caddyfile" "caddy site_log_dir"; do
     [[ -n "${path}" && -e "${path}" ]] || warn "[${section}] ${key} does not exist: ${path}"
 done
 
-# Render the unit template and install it with sudo. Enabled, not started, so
-# config.ini can be reviewed first. Sets UNIT_INSTALLED=1 on success.
+# Render a unit template from deploy/ and install it: install_unit <unit name>
+install_unit() {
+    local content rendered
+    content="$(<"${APP_DIR}/deploy/$1")"
+    content="${content//@APP_DIR@/${APP_DIR}}"
+    content="${content//@CONFIG_PATH@/${CONFIG_ABS}}"
+    content="${content//@CADDYFILE@/${caddyfile}}"
+    content="${content//@WORK_DIR@/${work_dir}}"
+    content="${content//@SERVICE_USER@/$(id -un)}"
+    content="${content//@SERVICE_GROUP@/$(id -gn)}"
+    rendered="$(mktemp)"
+    printf '%s\n' "${content}" > "${rendered}"
+    log "Installing /etc/systemd/system/$1 (sudo)"
+    local result=0
+    sudo install -m 644 -o root -g root "${rendered}" "/etc/systemd/system/$1" || result=1
+    rm -f "${rendered}"
+    return "${result}"
+}
+
+# Install both units. The service is enabled, not started, so config.ini can be
+# reviewed first. The build unit is only started by the app. Sets UNIT_INSTALLED=1
+# on success.
 UNIT_INSTALLED=0
-install_systemd_unit() {
+install_systemd_units() {
     if [[ ! -d /run/systemd/system ]] || ! command -v systemctl >/dev/null 2>&1; then
         warn "systemd not detected; skipping unit install"
         return 0
@@ -138,51 +167,41 @@ install_systemd_unit() {
         warn "sudo not found; skipping unit install"
         return 0
     fi
-    [[ -f "${UNIT_TEMPLATE}" ]] || die "unit template not found: ${UNIT_TEMPLATE}"
 
-    # The unit embeds these paths unquoted; systemd would split on whitespace
+    # The units embed these paths unquoted; systemd would split on whitespace
     # and expand % and $, so refuse anything outside a conservative set.
-    local config_abs
-    config_abs="$(cd "$(dirname "${CONFIG_PATH}")" && pwd)/$(basename "${CONFIG_PATH}")"
-    local unsafe_pattern='[^A-Za-z0-9._/@:+,=-]'
-    if [[ "${APP_DIR}" =~ ${unsafe_pattern} || "${config_abs}" =~ ${unsafe_pattern} ]]; then
-        warn "path contains whitespace or special characters; skipping unit install: ${APP_DIR} / ${config_abs}"
-        return 0
-    fi
+    local unsafe_pattern='[^A-Za-z0-9._/@+,=-]'
+    local path
+    for path in "${APP_DIR}" "${CONFIG_ABS}" "${caddyfile}" "${work_dir}"; do
+        if [[ "${path}" != /* || "${path}" =~ ${unsafe_pattern} ]]; then
+            warn "path is not absolute or contains whitespace or special characters; skipping unit install: ${path}"
+            return 0
+        fi
+    done
 
-    local rendered
-    rendered="$(mktemp)"
-    local content
-    content="$(<"${UNIT_TEMPLATE}")"
-    content="${content//@APP_DIR@/${APP_DIR}}"
-    content="${content//@CONFIG_PATH@/${config_abs}}"
-    content="${content//@SERVICE_USER@/$(id -un)}"
-    content="${content//@SERVICE_GROUP@/$(id -gn)}"
-    printf '%s\n' "${content}" > "${rendered}"
-
-    log "Installing ${UNIT_TARGET} (sudo)"
-    if sudo install -m 644 -o root -g root "${rendered}" "${UNIT_TARGET}" \
+    if install_unit "${UNIT_NAME}" \
+        && install_unit "${BUILD_UNIT_NAME}" \
         && sudo systemctl daemon-reload \
         && sudo systemctl enable "${UNIT_NAME}"; then
         UNIT_INSTALLED=1
     else
         warn "systemd unit install failed; see the manual steps below"
     fi
-    rm -f "${rendered}"
 }
 
 if [[ "${INSTALL_SYSTEMD}" -eq 1 ]]; then
-    install_systemd_unit
+    install_systemd_units
 fi
 
 port="$(config_value server port)"
 host="$(config_value server host)"
 caddy_user="$(config_value caddy caddy_user)"
+systemctl_binary="$(config_value caddy systemctl_binary)"
 caddy_user="${caddy_user:-caddy}"
 if [[ "${UNIT_INSTALLED}" -eq 1 ]]; then
     service_step="Start the service (unit installed and enabled): sudo systemctl start ${UNIT_NAME}"
 else
-    service_step="Install ${UNIT_TEMPLATE} (fill in the @placeholders@), or try it now: cd ${APP_DIR} && ${BINARY}"
+    service_step="Install the units in ${APP_DIR}/deploy (fill in the @placeholders@), or try it now: cd ${APP_DIR} && ${BINARY}"
 fi
 cat <<EOF
 
@@ -196,6 +215,8 @@ Remaining steps (need root, not done by this script):
   3. Allow passwordless sudo for only: systemctl start|stop|reload caddy
      and for validating the Caddyfile as ${caddy_user}, with this sudoers line:
        $(id -un) ALL=(${caddy_user}) NOPASSWD: ${caddy_binary} validate --config ${caddyfile} --adapter caddyfile
+     To build sites from their repositories (optional), also add:
+       $(id -un) ALL=(root) NOPASSWD: ${systemctl_binary} start ${BUILD_UNIT_NAME}, ${systemctl_binary} stop ${BUILD_UNIT_NAME}
      (add a file under /etc/sudoers.d/ using visudo -f).
   4. ${service_step}
   5. Make the dashboard reachable over Tailscale only:

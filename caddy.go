@@ -285,6 +285,34 @@ func (manager *CaddyManager) RemoveSite(siteID string) error {
 	return nil
 }
 
+// StaticSiteRoot returns the web root of a managed static site, or of the www
+// site behind an apex redirect. It fails if the block was edited to serve
+// another folder, so a deployment never replaces files that are not live.
+func (manager *CaddyManager) StaticSiteRoot(siteID string) (string, error) {
+	content, err := manager.ReadCaddyfile()
+	if err != nil {
+		return "", err
+	}
+	lines := splitLines(content)
+	blocks := findManagedBlocks(lines)
+	target, found := findRemovalTarget(siteID, blocks)
+	if !found {
+		return "", &CaddyError{"No managed site with that id."}
+	}
+	site := target.Site
+	if partner, hasPartner := findWWWPartner(site, blocks); hasPartner {
+		site = partner
+	}
+	siteRoot := filepath.Join(manager.settings.WebRoot, siteID)
+	for _, block := range blocks {
+		if block.Site == site && site.Type == siteTypeStatic &&
+			slices.Contains(lines[block.Start:block.End], "\troot * "+siteRoot) {
+			return siteRoot, nil
+		}
+	}
+	return "", &CaddyError{"This site is not a static site served from " + siteRoot + "."}
+}
+
 // findRemovalTarget picks the block to remove for an id. A redirect can share
 // its id with its www site, so the redirect wins and both are removed.
 func findRemovalTarget(siteID string, blocks []ManagedBlock) (ManagedBlock, bool) {

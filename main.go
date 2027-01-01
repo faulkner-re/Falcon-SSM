@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -29,7 +30,7 @@ const (
 
 Commands:
   serve          run the web server (default)
-  check          check config.ini and .env, then exit
+  check          check config.ini, sites.ini and .env, then exit
   hash-password  read a password and print its ADMIN_PASSWORD_HASH line`
 )
 
@@ -76,7 +77,12 @@ func loadServer() (*Server, Settings, error) {
 		// The parser's error can quote file contents, so it is not shown.
 		return nil, Settings{}, fmt.Errorf("could not read %s: check its permissions and syntax", envFile)
 	}
-	settings, err := LoadSettings(cmp.Or(os.Getenv("SSM_CONFIG"), "config.ini"))
+	configPath := cmp.Or(os.Getenv("SSM_CONFIG"), "config.ini")
+	settings, err := LoadSettings(configPath)
+	if err != nil {
+		return nil, Settings{}, err
+	}
+	sources, err := LoadSiteSources(filepath.Join(filepath.Dir(configPath), "sites.ini"))
 	if err != nil {
 		return nil, Settings{}, err
 	}
@@ -96,7 +102,7 @@ func loadServer() (*Server, Settings, error) {
 		}
 		verifier = NewTurnstileVerifier(secret, settings.TurnstileHostnames)
 	}
-	server, err := NewServer(settings, secretKey, authenticator, verifier)
+	server, err := NewServer(settings, sources, secretKey, authenticator, verifier)
 	return server, settings, err
 }
 
@@ -107,6 +113,7 @@ func serve() error {
 	if err != nil {
 		return err
 	}
+	server.deployer.Recover()
 	httpServer := &http.Server{
 		Addr:              net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port)),
 		Handler:           server.Handler(),

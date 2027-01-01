@@ -44,7 +44,7 @@ func newTestClient(test *testing.T, host testHost, verifier *TurnstileVerifier) 
 	settings.MaxAttempts = 2
 	settings.Lockout = time.Minute
 	settings.TurnstileSiteKey = "site-key"
-	server, err := NewServer(settings, strings.Repeat("k", minSecretKeyLength), authenticator, verifier)
+	server, err := NewServer(settings, host.sources, strings.Repeat("k", minSecretKeyLength), authenticator, verifier)
 	if err != nil {
 		test.Fatal(err)
 	}
