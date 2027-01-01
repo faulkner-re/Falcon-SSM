@@ -12,18 +12,20 @@ import (
 // Settings holds the application settings from config.ini. It is never modified
 // after loading.
 type Settings struct {
-	Host               string
-	Port               int
-	ManagerDomain      string
-	SecureCookies      bool
-	SessionLifetime    time.Duration
-	MaxAttempts        int
-	Lockout            time.Duration
-	Caddyfile          string
-	CaddyBinary        string
-	SystemctlBinary    string
-	SudoBinary         string
-	ServiceName        string
+	Host            string
+	Port            int
+	ManagerDomain   string
+	SecureCookies   bool
+	SessionLifetime time.Duration
+	MaxAttempts     int
+	Lockout         time.Duration
+	Caddyfile       string
+	CaddyBinary     string
+	SystemctlBinary string
+	SudoBinary      string
+	ServiceName     string
+	// CaddyUser runs caddy validate; empty means the app's own user.
+	CaddyUser          string
 	BackupDir          string
 	MaxBackups         int
 	WebRoot            string
@@ -103,6 +105,7 @@ func LoadSettings(configPath string) (Settings, error) {
 		SystemctlBinary:  reader.required("caddy", "systemctl_binary"),
 		SudoBinary:       reader.required("caddy", "sudo_binary"),
 		ServiceName:      reader.text("caddy", "service_name", "caddy"),
+		CaddyUser:        reader.text("caddy", "caddy_user", "caddy"),
 		BackupDir:        reader.required("caddy", "backup_dir"),
 		MaxBackups:       reader.number("caddy", "max_backups", 20, 1),
 		WebRoot:          reader.required("caddy", "web_root"),

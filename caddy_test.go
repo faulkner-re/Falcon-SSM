@@ -221,6 +221,18 @@ func TestBackupFailureLeavesCaddyfileUntouched(test *testing.T) {
 	}
 }
 
+func TestValidateRunsAsCaddyUser(test *testing.T) {
+	host := newTestHost(test, "")
+	host.settings.CaddyUser = "caddy"
+	if err := NewCaddyManager(host.settings).Validate(); err != nil {
+		test.Fatal(err)
+	}
+	want := "-n -u caddy " + host.settings.CaddyBinary + " validate --config " + host.settings.Caddyfile + " --adapter caddyfile\n"
+	if got := readTestFile(test, filepath.Join(host.root, "calls")); got != want {
+		test.Errorf("command: got %q, want %q", got, want)
+	}
+}
+
 func TestServiceAction(test *testing.T) {
 	host := newTestHost(test, "")
 	manager := NewCaddyManager(host.settings)

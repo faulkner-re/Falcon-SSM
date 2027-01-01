@@ -13,7 +13,7 @@ func TestLoadShippedConfig(test *testing.T) {
 		test.Fatal(err)
 	}
 	if settings.Port != 5210 || !settings.SecureCookies || settings.SessionLifetime != 30*time.Minute ||
-		settings.Caddyfile != "/etc/caddy/Caddyfile" || settings.MaxBackups != 20 || settings.TurnstileSiteKey != "" {
+		settings.Caddyfile != "/etc/caddy/Caddyfile" || settings.CaddyUser != "caddy" || settings.MaxBackups != 20 || settings.TurnstileSiteKey != "" {
 		test.Errorf("got %+v", settings)
 	}
 }

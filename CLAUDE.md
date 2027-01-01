@@ -17,10 +17,10 @@ CGO_ENABLED=0 go build -trimpath -o falcon-ssm .
 ```
 
 - `first_time_install.sh` also installs `deploy/falcon-ssm.service` (a template with `@APP_DIR@`/`@CONFIG_PATH@`/`@SERVICE_USER@`/`@SERVICE_GROUP@` placeholders) via sudo; `--no-systemd` skips it, and it is skipped if the paths contain whitespace or special characters. The unit pins `SSM_CONFIG`. The unit must not set `NoNewPrivileges=true`, because the app uses `sudo -n systemctl`.
-- `config.ini` and `.env` are read from the working directory; `SSM_CONFIG` and `SSM_ENV_FILE` override the paths. For local dev, point `SSM_CONFIG` at a copy with `secure_cookies = false` and writable temp paths for `caddyfile`, `backup_dir`, `web_root`, `site_log_dir`, `log_file`.
+- `config.ini` and `.env` are read from the working directory; `SSM_CONFIG` and `SSM_ENV_FILE` override the paths. For local dev, point `SSM_CONFIG` at a copy with `secure_cookies = false`, an empty `caddy_user`, and writable temp paths for `caddyfile`, `backup_dir`, `web_root`, `site_log_dir`, `log_file`.
 - `.env` needs `SSM_SECRET_KEY` (>= 32 chars), `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (bcrypt, from `falcon-ssm hash-password`). The hash must stay in single quotes, or the `.env` parser expands its `$` signs.
 - Stats in `system_info.go` read `/proc`, so CPU/memory/uptime show as unavailable on macOS; that is expected.
-- `.github/workflows/deploy.yml` tests and builds, runs `falcon-ssm check` against the host's config before changing anything, then syncs and restarts.
+- There is no deploy workflow or CI. Hosts are updated by hand (see "Updating" in the README).
 
 ## Architecture
 
@@ -30,7 +30,7 @@ One flat `package main`, no cgo (the binary must stay static). `main.go` is the 
 - `auth.go` — `Authenticator` checks the single env account with bcrypt (72-byte password limit). `LoginThrottle` is an in-memory, lock-guarded failure tracker keyed by (username, client IP). The TOTP MFA listed in the README is not implemented.
 - `turnstile.go` — `TurnstileVerifier` checks the login widget token with Cloudflare siteverify (success, `login` action, hostname in `[turnstile] hostnames`) and fails closed. It runs after the lockout check and before authentication. Disabled when `site_key` is empty; otherwise `hostnames` and the `TURNSTILE_SECRET` env var are required at startup.
 - `caddyfile.go` — pure text functions: domain/upstream validation, block templates, marker parsing.
-- `caddy.go` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no shell, 30s timeout); `start`/`reload` run `caddy validate` first.
+- `caddy.go` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no shell, 30s timeout); `start`/`reload` run `caddy validate` first. Validation runs as `[caddy] caddy_user` via `sudo -n -u` because it opens the site log files; an empty value runs it directly.
 - `system_info.go` — CPU/memory/disk stats, pending apt update count (`null` without apt) and a bounded log tail for the dashboard.
 - `server.go` — routes, middleware (security headers, 16 KiB body limit, CSRF, login) and signed-cookie sessions. Templates and static files are embedded, so changes to them need a rebuild.
 - `testdata/python_behavior.json` — results recorded from the original Python version. It is the specification for validation and Caddyfile edits; only change it for an intended behavior change.
@@ -55,7 +55,7 @@ One flat `package main`, no cgo (the binary must stay static). `main.go` is the 
 ## Project rules (from `.github/copilot-instructions.md`)
 
 - Prefer simplicity, maintainability, security, readability. Dependencies are fine when they make the code simpler: prefer the standard library, then a small, established module over hand-rolled code, and avoid heavy frameworks. Ask rather than invent behavior.
-- Frontend stays vanilla HTML/CSS/JS, black/white/grey, single `main.js` and single `style.css`.
+- Frontend stays vanilla HTML/CSS/JS, single `main.js` and single `style.css`. Square corners, compact spacing, colors only from the tokens at the top of `style.css`. Color always backs up text, never replaces it.
 - No single-character variable names, including receivers and `*testing.T`. Standard Go naming otherwise, `gofmt` formatting.
 - Doc comments on exported and non-obvious functions, types and the package.
 - Max nesting depth 4; use early returns and guard clauses. No recursion. Every loop needs a deterministic upper bound.

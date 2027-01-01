@@ -91,10 +91,16 @@ func (manager *CaddyManager) ServiceStatus() string {
 	return result.stdout
 }
 
-// Validate runs caddy validate on the live Caddyfile.
+// Validate runs caddy validate on the live Caddyfile as the Caddy service user.
+// Validation opens and creates the configured log files, so running it as the
+// app's user fails on Caddy's logs or leaves files that Caddy cannot write.
 func (manager *CaddyManager) Validate() error {
-	result, err := runCommand(manager.settings.CaddyBinary,
-		"validate", "--config", manager.settings.Caddyfile, "--adapter", "caddyfile")
+	command := []string{manager.settings.CaddyBinary,
+		"validate", "--config", manager.settings.Caddyfile, "--adapter", "caddyfile"}
+	if manager.settings.CaddyUser != "" {
+		command = append([]string{manager.settings.SudoBinary, "-n", "-u", manager.settings.CaddyUser}, command...)
+	}
+	result, err := runCommand(command[0], command[1:]...)
 	if err != nil {
 		return err
 	}

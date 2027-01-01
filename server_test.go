@@ -224,7 +224,7 @@ func TestDashboardAndAPI(test *testing.T) {
 	client.signIn()
 
 	_, page := client.send("GET", "/", "", nil)
-	for _, want := range []string{`<meta http-equiv="refresh" content="300">`, `<meta name="csrf-token" content="` + client.csrf + `">`, "<span>admin</span>", `<meta name="description" content="Manage Caddy`} {
+	for _, want := range []string{`<meta http-equiv="refresh" content="300">`, `<meta name="csrf-token" content="` + client.csrf + `">`, `<span class="topbar-user">admin</span>`, `<meta name="description" content="Manage Caddy`} {
 		if !strings.Contains(page, want) {
 			test.Errorf("dashboard lacks %s", want)
 		}

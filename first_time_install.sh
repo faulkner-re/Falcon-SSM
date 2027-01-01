@@ -178,6 +178,8 @@ fi
 port="$(config_value server port)"
 host="$(config_value server host)"
 manager_domain="$(config_value server manager_domain)"
+caddy_user="$(config_value caddy caddy_user)"
+caddy_user="${caddy_user:-caddy}"
 if [[ "${UNIT_INSTALLED}" -eq 1 ]]; then
     service_step="Start the service (unit installed and enabled): sudo systemctl start ${UNIT_NAME}"
 else
@@ -193,6 +195,8 @@ Remaining steps (need root, not done by this script):
      Then test both files: cd ${APP_DIR} && SSM_CONFIG=${CONFIG_PATH} ${BINARY} check
   2. Confirm this user can write the Caddyfile, web_root and backup_dir (set up above where possible).
   3. Allow passwordless sudo for only: systemctl start|stop|reload caddy
+     and for validating the Caddyfile as ${caddy_user}, with this sudoers line:
+       $(id -un) ALL=(${caddy_user}) NOPASSWD: ${caddy_binary} validate --config ${caddyfile} --adapter caddyfile
      (add a file under /etc/sudoers.d/ using visudo -f).
   4. ${service_step}
   5. Proxy ${manager_domain} to ${host}:${port} from Caddy.
