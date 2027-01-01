@@ -34,6 +34,7 @@ type Settings struct {
 	LogFile            string
 	LogLines           int
 	RefreshSeconds     int
+	WorkDir            string
 	TurnstileSiteKey   string
 	TurnstileHostnames []string
 }
@@ -114,6 +115,7 @@ func LoadSettings(configPath string) (Settings, error) {
 		LogFile:          reader.required("dashboard", "log_file"),
 		LogLines:         reader.number("dashboard", "log_lines", 10, 0),
 		RefreshSeconds:   reader.number("dashboard", "refresh_seconds", 300, 1),
+		WorkDir:          reader.text("deploy", "work_dir", "/var/lib/falcon-ssm"),
 		TurnstileSiteKey: reader.text("turnstile", "site_key", ""),
 	}
 	for _, hostname := range strings.Split(reader.text("turnstile", "hostnames", ""), ",") {

@@ -119,6 +119,15 @@
     </div>
   </dialog>
 
+  <dialog id="deploy-dialog" class="app-dialog" aria-labelledby="deploy-title" aria-describedby="deploy-summary">
+    <h2 id="deploy-title">Last deployment</h2>
+    <p id="deploy-summary"></p>
+    <pre id="deploy-log" class="log" tabindex="0" role="region" aria-label="Deployment log"></pre>
+    <div class="dialog-actions">
+      <button type="button" class="button-secondary" id="close-deploy">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="confirm-dialog" class="app-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <h2 id="confirm-title">Confirm</h2>
     <p id="confirm-text"></p>

@@ -162,6 +162,42 @@ To move a host from a public manager domain:
 
 To turn Tailscale access off: `sudo tailscale serve --https=8443 off`.
 
+### Deploying sites from GitHub (optional)
+
+A managed static site can have a GitHub repository. Its row on the dashboard then has a **Deploy** button, which fetches the newest commit, builds it and publishes the result. **Log** shows the last deployment.
+
+Set it up once per host, as the service user:
+
+1. Run `./first_time_install.sh` and add the sudoers line it prints for `falcon-ssm-build.service`. Sites without a build command don't need it. Then run `./deploy/check_sandbox.sh`, and use build commands only if it passes.
+2. For private repositories, run `gh auth login`. Falcon-SSM uses that login to fetch. A fine-grained token with read-only access to the site repositories is the safest choice: put it in `.env` as `GH_TOKEN=...` instead of signing in.
+3. Install the tools your sites need from system packages: `python3-venv` for Python generators, or `ruby-full`, `ruby-bundler` and `build-essential` for Jekyll. Builds can't see anything under `/home`, such as rbenv.
+
+Then, for each site:
+
+```shell
+cp -n sites.ini.example sites.ini   # add a section named after the site's ID
+./falcon-ssm check
+sudo systemctl restart falcon-ssm
+```
+
+```ini
+[blog-example-net]
+repo = owner/blog
+build = bundle exec jekyll build
+output = _site
+```
+
+Good to know:
+
+- Packages in `Gemfile` and `requirements.txt` are installed before the build command runs. Nothing is cached between builds.
+- Without `build`, the files in `output` are published as they are.
+- A deployment replaces all files of the site. If any step fails, the live site stays as it was. The replaced version is kept next to it, for example in `/var/www/.blog-example-net.previous`.
+- The output needs an `index.html`. Hidden files are not published, except `.well-known`. Links in the output make the deployment fail.
+- One deployment runs at a time, for at most 15 minutes. Git submodules and Git LFS are not supported.
+- Give each site only one deployment method. Turn off any GitHub Actions deployment for it.
+
+Builds run in `falcon-ssm-build.service` as a throwaway user. They can use the internet, but can't use `sudo`, read `.env`, the Caddyfile or the GitHub login, or reach services on this host or the tailnet.
+
 ### Login bot check (optional)
 
 The login page can require a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) check. It is off by default. To enable it:
