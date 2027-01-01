@@ -31,6 +31,10 @@ func TestLoadSettingsProblems(test *testing.T) {
 		{"bad boolean", "secure_cookies = true", "secure_cookies = maybe", "secure_cookies must be true or false"},
 		{"bad number", "port = 5210", "port = high", "port must be a whole number"},
 		{"port too large", "port = 5210", "port = 70000", "port must be at most 65535"},
+		{"IPv6 loopback is accepted", "host = 127.0.0.1", "host = ::1", ""},
+		{"all interfaces", "host = 127.0.0.1", "host = 0.0.0.0", "host must be a loopback address"},
+		{"public address", "host = 127.0.0.1", "host = 192.0.2.1", "host must be a loopback address"},
+		{"hostname", "host = 127.0.0.1", "host = manage.example.net", "host must be a loopback address"},
 		{"missing path", "web_root = /var/www", "", "[caddy] web_root is required"},
 		{"turnstile without hostnames", "site_key =", "site_key = abc", "hostnames must be set"},
 	}

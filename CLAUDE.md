@@ -50,7 +50,8 @@ One flat `package main`, no cgo (the binary must stay static). `main.go` is the 
 - Strict CSP (`'self'` only, plus `https://challenges.cloudflare.com` for Turnstile scripts and frames), so no inline scripts or styles in templates.
 - Routes use `requireLogin`; `/api/*` returns 401 JSON instead of redirecting.
 - `CaddyError` messages are shown to the user, so keep them safe to display; log details server-side with `key=value` style messages (`slog.Warn("site_add_rejected", "user", user, "error", err)`).
-- `clientAddress()` trusts exactly one proxy hop (Caddy in front, app bound to loopback).
+- `clientAddress()` trusts exactly one proxy hop (Tailscale Serve, or Caddy). `LoadSettings()` refuses a non-loopback `host`, because direct clients could fake `X-Forwarded-For`.
+- The supported setup is Tailscale only, on port 8443. Port 443 would make `tailscaled` compete with Caddy for the port at boot.
 
 ## Project rules (from `.github/copilot-instructions.md`)
 
