@@ -9,7 +9,8 @@
 #
 # Safe to re-run: it never overwrites an existing .env and only creates what is
 # missing, including web_root and the dashboard log file, and takes ownership of the
-# Caddyfile if this user cannot write it. The systemd unit,
+# Caddyfile if this user cannot write it. It builds the falcon-ssm binary when Go is
+# installed; otherwise a prebuilt binary must be next to this script. The systemd unit,
 # web_root, Caddyfile ownership and (if needed) the log file use sudo, so you may be
 # prompted. The unit is enabled but not started. Other privileged host setup (sudoers, Caddy proxy)
 # is not done here; the steps are printed at the end.
@@ -17,10 +18,8 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_PATH="${SSM_CONFIG:-${APP_DIR}/config.ini}"
-VENV_DIR="${APP_DIR}/venv"
+BINARY="${APP_DIR}/falcon-ssm"
 ENV_FILE="${APP_DIR}/.env"
-MIN_PYTHON_MAJOR=3
-MIN_PYTHON_MINOR=9
 UNIT_NAME="falcon-ssm.service"
 UNIT_TEMPLATE="${APP_DIR}/deploy/${UNIT_NAME}"
 UNIT_TARGET="/etc/systemd/system/${UNIT_NAME}"
@@ -41,39 +40,38 @@ if [[ "${EUID}" -eq 0 ]]; then
     die "do not run as root; run as the user that will own the service"
 fi
 
-command -v python3 >/dev/null 2>&1 || die "python3 is required"
-python3 - "${MIN_PYTHON_MAJOR}" "${MIN_PYTHON_MINOR}" <<'PY' || die "Python ${MIN_PYTHON_MAJOR}.${MIN_PYTHON_MINOR}+ is required"
-import sys
-sys.exit(0 if sys.version_info >= (int(sys.argv[1]), int(sys.argv[2])) else 1)
-PY
 [[ -f "${CONFIG_PATH}" ]] || die "config file not found: ${CONFIG_PATH}"
 
 # Read a value from config.ini: config_value <section> <key>
 config_value() {
-    python3 -I - "${CONFIG_PATH}" "$1" "$2" <<'PY'
-import configparser
-import sys
-
-parser = configparser.ConfigParser()
-parser.read(sys.argv[1])
-print(parser.get(sys.argv[2], sys.argv[3], fallback=""))
-PY
+    awk -v section="[$1]" -v key="$2" '
+        { gsub(/^[ \t]+|[ \t\r]+$/, "") }
+        /^[;#]/ { next }
+        /^\[/ { in_section = ($0 == section); next }
+        in_section && (position = index($0, "=")) {
+            name = substr($0, 1, position - 1)
+            value = substr($0, position + 1)
+            sub(/[ \t]+$/, "", name)
+            sub(/^[ \t]+/, "", value)
+            if (name == key) { print value; exit }
+        }
+    ' "${CONFIG_PATH}"
 }
 
-log "Creating virtualenv in ${VENV_DIR}"
-if [[ ! -d "${VENV_DIR}" ]]; then
-    python3 -m venv "${VENV_DIR}"
+if command -v go >/dev/null 2>&1 && [[ -f "${APP_DIR}/go.mod" ]]; then
+    log "Building ${BINARY}"
+    (cd "${APP_DIR}" && CGO_ENABLED=0 go build -trimpath -o "${BINARY}" .) || die "build failed"
+elif [[ -x "${BINARY}" ]]; then
+    log "Using the existing ${BINARY}"
+else
+    die "install Go, or copy a prebuilt falcon-ssm binary to ${BINARY}"
 fi
-"${VENV_DIR}/bin/pip" install --quiet --upgrade pip
-log "Installing dependencies"
-"${VENV_DIR}/bin/pip" install --quiet -r "${APP_DIR}/requirements.txt" \
-    || die "dependency install failed (python-pam may need libpam headers, e.g. libpam0g-dev)"
 
 if [[ -f "${ENV_FILE}" ]]; then
     log ".env already exists; leaving it untouched"
 else
     log "Creating ${ENV_FILE} with a generated SSM_SECRET_KEY"
-    secret_key="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+    secret_key="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
     (
         umask 077
         sed "s/^SSM_SECRET_KEY=.*/SSM_SECRET_KEY=${secret_key}/" "${APP_DIR}/.env.example" > "${ENV_FILE}"
@@ -183,14 +181,16 @@ manager_domain="$(config_value server manager_domain)"
 if [[ "${UNIT_INSTALLED}" -eq 1 ]]; then
     service_step="Start the service (unit installed and enabled): sudo systemctl start ${UNIT_NAME}"
 else
-    service_step="Install ${UNIT_TEMPLATE} (fill in the @placeholders@), or try it now: ${VENV_DIR}/bin/python ${APP_DIR}/app.py"
+    service_step="Install ${UNIT_TEMPLATE} (fill in the @placeholders@), or try it now: cd ${APP_DIR} && ${BINARY}"
 fi
 cat <<EOF
 
 Falcon SSM is installed in ${APP_DIR}
 
 Remaining steps (need root, not done by this script):
-  1. Review ${CONFIG_PATH} (manager_domain, auth method, paths).
+  1. Review ${CONFIG_PATH} (manager_domain, paths). In ${ENV_FILE}, set ADMIN_USERNAME and
+     replace the ADMIN_PASSWORD_HASH line with the output of: ${BINARY} hash-password
+     Then test both files: cd ${APP_DIR} && SSM_CONFIG=${CONFIG_PATH} ${BINARY} check
   2. Confirm this user can write the Caddyfile, web_root and backup_dir (set up above where possible).
   3. Allow passwordless sudo for only: systemctl start|stop|reload caddy
      (add a file under /etc/sudoers.d/ using visudo -f).

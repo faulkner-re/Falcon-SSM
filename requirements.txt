@@ -1,4 +1,0 @@
-Flask
-python-pam
-python-dotenv
-waitress

@@ -30,6 +30,17 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Test and build
+        run: |
+          set -euo pipefail
+          go vet ./...
+          go test ./...
+          CGO_ENABLED=0 go build -trimpath -o falcon-ssm .
+
       - name: Check deploy directory
         run: |
           set -euo pipefail
@@ -37,7 +48,7 @@ jobs:
             echo "ERROR: invalid deploy_dir: ${DEPLOY_DIR}" >&2
             exit 1
           fi
-          for command_name in python3 rsync sudo systemctl; do
+          for command_name in rsync sudo systemctl; do
             command -v "${command_name}" >/dev/null || { echo "ERROR: missing ${command_name}" >&2; exit 1; }
           done
           if [[ ! -d "${DEPLOY_DIR}" ]]; then
@@ -45,7 +56,17 @@ jobs:
           fi
           [[ -w "${DEPLOY_DIR}" ]] || { echo "ERROR: ${DEPLOY_DIR} not writable" >&2; exit 1; }
 
-      # config.ini, .env and venv live only on the host and are never overwritten.
+      # Runs before anything on the host changes, so a bad config leaves the
+      # running service alone.
+      - name: Check host configuration
+        run: |
+          set -euo pipefail
+          if [[ -f "${DEPLOY_DIR}/config.ini" ]]; then
+            SSM_CONFIG="${DEPLOY_DIR}/config.ini" SSM_ENV_FILE="${DEPLOY_DIR}/.env" ./falcon-ssm check
+          fi
+
+      # config.ini and .env live only on the host and are never overwritten. venv is
+      # left over from the Python version; keep it until the Go version is proven.
       - name: Sync files
         run: |
           set -euo pipefail
@@ -65,11 +86,18 @@ jobs:
         working-directory: ${{ env.DEPLOY_DIR }}
         run: |
           set -euo pipefail
-          if [[ "${FIRST_DEPLOY}" -eq 1 ]]; then
+          # Also replaces the unit on hosts that still run the Python version.
+          unit_is_current() {
+            grep -qxF "ExecStart=${DEPLOY_DIR}/falcon-ssm" "/etc/systemd/system/${UNIT_NAME}"
+          }
+          if [[ "${FIRST_DEPLOY}" -eq 1 ]] || ! unit_is_current; then
             ./first_time_install.sh
-          else
-            [[ -d venv ]] || python3 -m venv venv
-            venv/bin/pip install --quiet -r requirements.txt
+          fi
+          # The installer only warns when it cannot install the unit. Stop here, so the
+          # restart below does not take down a service that is still running.
+          if [[ "${FIRST_DEPLOY}" -eq 0 ]] && ! unit_is_current; then
+            echo "ERROR: ${UNIT_NAME} was not updated; the old service was not restarted" >&2
+            exit 1
           fi
 
       - name: Restart service

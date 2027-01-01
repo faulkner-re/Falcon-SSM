@@ -4,7 +4,7 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 
 ## Requirements
 
-- Python Flask app on a high number port.
+- Single Go binary on a high number port.
 - Minimal dependencies
 - Vanilla HTML5, CSS3, and JavaScript
 - All JavaScript in a single main.js
@@ -12,10 +12,8 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 - config via ini or yml
 - Very basic black, white, and grey design. No frameworks.
 - Login Page
-- Login can map to local PAM
 - Login can map to an account defined in .env file
 - Login can support MFA using gr-code totp
-- Login method set in config file.
 - Single Dashboard
 - Button to Reload Caddy Webserver
 - Dashboard page auto reloads every 5 minutes
@@ -113,13 +111,28 @@ example.com, www.example.com {
 
 ## Running
 
-First-time setup (virtualenv, dependencies, `.env` with a generated secret key, host checks, and the systemd unit) is automated by `./first_time_install.sh`. Run it as the service user, not root. It renders `deploy/falcon-ssm.service`, installs it to `/etc/systemd/system/` with `sudo`, and enables it without starting it so you can review `config.ini` first (`sudo systemctl start falcon-ssm`). Pass `--no-systemd` to skip the unit. Manually, the equivalent is:
+First-time setup is automated by `./first_time_install.sh`. Run it as the service user, not root. It:
+
+- builds the `falcon-ssm` binary if Go is installed, or uses a prebuilt one placed next to the script
+- creates `.env` with a generated secret key
+- checks the paths in `config.ini`
+- installs `deploy/falcon-ssm.service` with `sudo` and enables it without starting it (`--no-systemd` skips this)
+
+Then set the login account and start the service:
 
 ```shell
-python3 -m venv venv && venv/bin/pip install -r requirements.txt
-cp .env.example .env   # set SSM_SECRET_KEY; load it with systemd EnvironmentFile=
-venv/bin/python app.py
+./falcon-ssm hash-password   # put the printed line in .env, and set ADMIN_USERNAME
+./falcon-ssm check           # checks config.ini and .env
+sudo systemctl start falcon-ssm
 ```
+
+To build for a server from another machine, then copy `falcon-ssm` over:
+
+```shell
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o falcon-ssm .
+```
+
+The binary contains the templates, CSS and JavaScript. It reads `config.ini` and `.env` from the working directory; `SSM_CONFIG` and `SSM_ENV_FILE` override those paths.
 
 Settings live in `config.ini`. The app binds to loopback; proxy your manager subdomain to it from Caddy.
 
@@ -139,3 +152,13 @@ Host prerequisites for the unprivileged service user:
 - Passwordless sudo limited to `systemctl start|stop|reload caddy`.
 - Managed sites are wrapped in `# BEGIN/END falcon-ssm` markers; nothing else in the Caddyfile is modified.
 - Every Caddyfile change is backed up, validated with `caddy validate`, and rolled back on failure.
+
+## Moving a host from the Python version
+
+Do this on the host before you deploy the Go version. The Deploy workflow checks it first and stops, leaving the running service alone, if something is missing.
+
+1. Get a password hash. On any machine with Go and this repo, run `go run . hash-password`.
+2. In the host's `.env`, set `ADMIN_USERNAME` and replace the `ADMIN_PASSWORD_HASH` line with the printed one, including the single quotes. Hashes made for the Python version don't work.
+3. In the host's `config.ini`, remove `method` and `admin_groups` from `[auth]`. PAM logins are no longer supported.
+4. Run the Deploy workflow. It replaces the systemd unit and restarts the service. Everyone has to sign in again.
+5. Once it works, delete the old `venv` directory.

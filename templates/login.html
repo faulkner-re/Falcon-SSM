@@ -1,25 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  {% with description = "Sign in to Falcon Static Site Manager." %}{% include "_meta.html" %}{% endwith %}
-  <title>{% if error %}Error: {% endif %}Sign in - Falcon Static Site Manager</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {{ template "_meta.html" "Sign in to Falcon Static Site Manager." }}
+  <title>{{ if .Error }}Error: {{ end }}Sign in - Falcon Static Site Manager</title>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="login-page">
   <a class="skip-link" href="#main">Skip to main content</a>
   <main id="main" class="login-box" tabindex="-1">
     <h1>Falcon Static Site Manager</h1>
-    {% if error %}<p id="login-error" class="notice notice-error" role="alert">Error: {{ error }}</p>{% endif %}
-    <form method="post" action="{{ url_for('login') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ if .Error }}<p id="login-error" class="notice notice-error" role="alert">Error: {{ .Error }}</p>{{ end }}
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
       <label for="username">Username</label>
-      <input id="username" name="username" type="text" autocomplete="username" maxlength="64" required autofocus{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+      <input id="username" name="username" type="text" autocomplete="username" maxlength="64" required autofocus{{ if .Error }} aria-invalid="true" aria-describedby="login-error"{{ end }}>
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
-      {% if site_key %}<div class="cf-turnstile" data-sitekey="{{ site_key }}" data-action="login"></div>{% endif %}
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required{{ if .Error }} aria-invalid="true" aria-describedby="login-error"{{ end }}>
+      {{ if .SiteKey }}<div class="cf-turnstile" data-sitekey="{{ .SiteKey }}" data-action="login"></div>{{ end }}
       <button type="submit" class="button-primary">Sign in</button>
     </form>
   </main>
-  {% if site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+  {{ if .SiteKey }}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{{ end }}
 </body>
 </html>

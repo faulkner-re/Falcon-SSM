@@ -1,0 +1,1206 @@
+{
+ "domains": [
+  {
+   "input": "example.net",
+   "output": "example.net",
+   "error": ""
+  },
+  {
+   "input": " Blog.Example.NET ",
+   "output": "blog.example.net",
+   "error": ""
+  },
+  {
+   "input": "",
+   "output": "",
+   "error": "Enter a domain."
+  },
+  {
+   "input": "   ",
+   "output": "",
+   "error": "Enter a domain."
+  },
+  {
+   "input": "localhost",
+   "output": "",
+   "error": "Invalid domain: localhost"
+  },
+  {
+   "input": "-bad.net",
+   "output": "",
+   "error": "Invalid domain: -bad.net"
+  },
+  {
+   "input": "bad-.net",
+   "output": "",
+   "error": "Invalid domain: bad-.net"
+  },
+  {
+   "input": "a..net",
+   "output": "",
+   "error": "Invalid domain: a..net"
+  },
+  {
+   "input": ".net",
+   "output": "",
+   "error": "Invalid domain: .net"
+  },
+  {
+   "input": "example.net.",
+   "output": "",
+   "error": "Invalid domain: example.net."
+  },
+  {
+   "input": "example.1net",
+   "output": "",
+   "error": "Invalid domain: example.1net"
+  },
+  {
+   "input": "example.n1",
+   "output": "example.n1",
+   "error": ""
+  },
+  {
+   "input": "xn--bcher-kva.example",
+   "output": "xn--bcher-kva.example",
+   "error": ""
+  },
+  {
+   "input": "exa_mple.net",
+   "output": "",
+   "error": "Invalid domain: exa_mple.net"
+  },
+  {
+   "input": "example.net/path",
+   "output": "",
+   "error": "Invalid domain: example.net/path"
+  },
+  {
+   "input": "example.net:443",
+   "output": "",
+   "error": "Invalid domain: example.net:443"
+  },
+  {
+   "input": "https://example.net",
+   "output": "",
+   "error": "Invalid domain: https://example.net"
+  },
+  {
+   "input": "*.example.net",
+   "output": "",
+   "error": "Invalid domain: *.example.net"
+  },
+  {
+   "input": "a b.net",
+   "output": "",
+   "error": "Invalid domain: a b.net"
+  },
+  {
+   "input": "example.net {",
+   "output": "",
+   "error": "Invalid domain: example.net {"
+  },
+  {
+   "input": "example.net\nevil.net",
+   "output": "",
+   "error": "Invalid domain: example.net\nevil.net"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net",
+   "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net",
+   "error": ""
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net",
+   "output": "",
+   "error": "Invalid domain: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net",
+   "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net",
+   "error": ""
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.net",
+   "output": "",
+   "error": "Invalid domain: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "input": "1.2.3.4",
+   "output": "",
+   "error": "Invalid domain: 1.2.3.4"
+  },
+  {
+   "input": "é.net",
+   "output": "",
+   "error": "Invalid domain: é.net"
+  },
+  {
+   "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "output": "",
+   "error": "Invalid domain: éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+  }
+ ],
+ "upstreams": [
+  {
+   "input": "127.0.0.1:8080",
+   "output": "127.0.0.1:8080",
+   "error": ""
+  },
+  {
+   "input": " LOCALHOST:80 ",
+   "output": "localhost:80",
+   "error": ""
+  },
+  {
+   "input": "wordpress:80",
+   "output": "wordpress:80",
+   "error": ""
+  },
+  {
+   "input": "host:0",
+   "output": "",
+   "error": "Upstream port must be between 1 and 65535."
+  },
+  {
+   "input": "host:65535",
+   "output": "host:65535",
+   "error": ""
+  },
+  {
+   "input": "host:65536",
+   "output": "",
+   "error": "Upstream port must be between 1 and 65535."
+  },
+  {
+   "input": "host:99999",
+   "output": "",
+   "error": "Upstream port must be between 1 and 65535."
+  },
+  {
+   "input": "host:123456",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "host",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": ":80",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "http://host:80",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "host:80 {",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "host:80\nx",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "-host:80",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "a.b-c.d:1",
+   "output": "a.b-c.d:1",
+   "error": ""
+  },
+  {
+   "input": "[::1]:80",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "host:",
+   "output": "",
+   "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080."
+  },
+  {
+   "input": "h:1",
+   "output": "h:1",
+   "error": ""
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "static",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "blog.example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=blog-example-net type=static domains=blog.example.net\nblog.example.net {\n\troot * @ROOT@/www/blog-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=blog-example-net\n",
+     "web_roots": [
+      "blog-example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "blog-example-net",
+       "type": "static",
+       "domains": [
+        "blog.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "blog-example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n",
+     "web_roots": [
+      "blog-example-net"
+     ],
+     "backups": 2,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "empty file",
+   "initial": "",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "\n# BEGIN falcon-ssm id=example-net type=static domains=example.net\nexample.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "example-net",
+     "error": "",
+     "caddyfile": "\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 2,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "no trailing newline",
+   "initial": "user.net {\n}",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "user.net {\n}\n\n# BEGIN falcon-ssm id=example-net type=static domains=example.net\nexample.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "example-net",
+     "error": "",
+     "caddyfile": "user.net {\n}\n\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 2,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "www pair",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "redirect_to_www": true,
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=redirect domains=example.net\nexample.net {\n\tredir https://www.example.net{uri} permanent\n}\n# END falcon-ssm id=example-net\n\n# BEGIN falcon-ssm id=www-example-net type=static domains=www.example.net\nwww.example.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=www-example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": true
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "error": "Already configured: example.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=redirect domains=example.net\nexample.net {\n\tredir https://www.example.net{uri} permanent\n}\n# END falcon-ssm id=example-net\n\n# BEGIN falcon-ssm id=www-example-net type=static domains=www.example.net\nwww.example.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=www-example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": true
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "www.example.net",
+     "site_type": "static",
+     "error": "Already configured: www.example.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=redirect domains=example.net\nexample.net {\n\tredir https://www.example.net{uri} permanent\n}\n# END falcon-ssm id=example-net\n\n# BEGIN falcon-ssm id=www-example-net type=static domains=www.example.net\nwww.example.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=www-example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": true
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 2,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "www pair removed by www id",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "redirect_to_www": true,
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=redirect domains=example.net\nexample.net {\n\tredir https://www.example.net{uri} permanent\n}\n# END falcon-ssm id=example-net\n\n# BEGIN falcon-ssm id=www-example-net type=static domains=www.example.net\nwww.example.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=www-example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": true
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "www-example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=redirect domains=example.net\nexample.net {\n\tredir https://www.example.net{uri} permanent\n}\n# END falcon-ssm id=example-net\n\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 2,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "redirect",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 3,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "proxy",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "app.example.net",
+     "site_type": "reverse_proxy",
+     "upstream": "127.0.0.1:8080",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=app-example-net type=reverse_proxy domains=app.example.net\napp.example.net {\n\tencode zstd gzip\n\n\t@blocked {\n\t\tpath /.git* /.env*\n\t}\n\trespond @blocked 403\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"SAMEORIGIN\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t\tPermissions-Policy \"camera=(), microphone=(), geolocation=()\"\n\t\t-Server\n\t\t-X-Powered-By\n\t}\n\n\trequest_body {\n\t\tmax_size 64MB\n\t}\n\n\treverse_proxy 127.0.0.1:8080 {\n\t\ttransport http {\n\t\t\tdial_timeout 5s\n\t\t\tresponse_header_timeout 60s\n\t\t}\n\t}\n\n\tlog {\n\t\toutput file @ROOT@/logs/app-example-net.log\n\t}\n}\n# END falcon-ssm id=app-example-net\n",
+     "web_roots": [],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "app-example-net",
+       "type": "reverse_proxy",
+       "domains": [
+        "app.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "two.example.net",
+     "site_type": "reverse_proxy",
+     "upstream": "web:80",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=app-example-net type=reverse_proxy domains=app.example.net\napp.example.net {\n\tencode zstd gzip\n\n\t@blocked {\n\t\tpath /.git* /.env*\n\t}\n\trespond @blocked 403\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"SAMEORIGIN\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t\tPermissions-Policy \"camera=(), microphone=(), geolocation=()\"\n\t\t-Server\n\t\t-X-Powered-By\n\t}\n\n\trequest_body {\n\t\tmax_size 64MB\n\t}\n\n\treverse_proxy 127.0.0.1:8080 {\n\t\ttransport http {\n\t\t\tdial_timeout 5s\n\t\t\tresponse_header_timeout 60s\n\t\t}\n\t}\n\n\tlog {\n\t\toutput file @ROOT@/logs/app-example-net.log\n\t}\n}\n# END falcon-ssm id=app-example-net\n\n# BEGIN falcon-ssm id=two-example-net type=reverse_proxy domains=two.example.net\ntwo.example.net {\n\tencode zstd gzip\n\n\t@blocked {\n\t\tpath /.git* /.env*\n\t}\n\trespond @blocked 403\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"SAMEORIGIN\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t\tPermissions-Policy \"camera=(), microphone=(), geolocation=()\"\n\t\t-Server\n\t\t-X-Powered-By\n\t}\n\n\trequest_body {\n\t\tmax_size 64MB\n\t}\n\n\treverse_proxy web:80 {\n\t\ttransport http {\n\t\t\tdial_timeout 5s\n\t\t\tresponse_header_timeout 60s\n\t\t}\n\t}\n\n\tlog {\n\t\toutput file @ROOT@/logs/two-example-net.log\n\t}\n}\n# END falcon-ssm id=two-example-net\n",
+     "web_roots": [],
+     "backups": 2,
+     "listings": [
+      {
+       "id": "app-example-net",
+       "type": "reverse_proxy",
+       "domains": [
+        "app.example.net"
+       ],
+       "www_redirect": false
+      },
+      {
+       "id": "two-example-net",
+       "type": "reverse_proxy",
+       "domains": [
+        "two.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "app-example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=two-example-net type=reverse_proxy domains=two.example.net\ntwo.example.net {\n\tencode zstd gzip\n\n\t@blocked {\n\t\tpath /.git* /.env*\n\t}\n\trespond @blocked 403\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"SAMEORIGIN\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t\tPermissions-Policy \"camera=(), microphone=(), geolocation=()\"\n\t\t-Server\n\t\t-X-Powered-By\n\t}\n\n\trequest_body {\n\t\tmax_size 64MB\n\t}\n\n\treverse_proxy web:80 {\n\t\ttransport http {\n\t\t\tdial_timeout 5s\n\t\t\tresponse_header_timeout 60s\n\t\t}\n\t}\n\n\tlog {\n\t\toutput file @ROOT@/logs/two-example-net.log\n\t}\n}\n# END falcon-ssm id=two-example-net\n",
+     "web_roots": [],
+     "backups": 3,
+     "listings": [
+      {
+       "id": "two-example-net",
+       "type": "reverse_proxy",
+       "domains": [
+        "two.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "two-example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n",
+     "web_roots": [],
+     "backups": 3,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "remove middle",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "a.example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-example-net type=static domains=a.example.net\na.example.net {\n\troot * @ROOT@/www/a-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-example-net\n",
+     "web_roots": [
+      "a-example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "a-example-net",
+       "type": "static",
+       "domains": [
+        "a.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "b.example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-example-net type=static domains=a.example.net\na.example.net {\n\troot * @ROOT@/www/a-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-example-net\n\n# BEGIN falcon-ssm id=b-example-net type=static domains=b.example.net\nb.example.net {\n\troot * @ROOT@/www/b-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=b-example-net\n",
+     "web_roots": [
+      "a-example-net",
+      "b-example-net"
+     ],
+     "backups": 2,
+     "listings": [
+      {
+       "id": "a-example-net",
+       "type": "static",
+       "domains": [
+        "a.example.net"
+       ],
+       "www_redirect": false
+      },
+      {
+       "id": "b-example-net",
+       "type": "static",
+       "domains": [
+        "b.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "c.example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-example-net type=static domains=a.example.net\na.example.net {\n\troot * @ROOT@/www/a-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-example-net\n\n# BEGIN falcon-ssm id=b-example-net type=static domains=b.example.net\nb.example.net {\n\troot * @ROOT@/www/b-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=b-example-net\n\n# BEGIN falcon-ssm id=c-example-net type=static domains=c.example.net\nc.example.net {\n\troot * @ROOT@/www/c-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=c-example-net\n",
+     "web_roots": [
+      "a-example-net",
+      "b-example-net",
+      "c-example-net"
+     ],
+     "backups": 3,
+     "listings": [
+      {
+       "id": "a-example-net",
+       "type": "static",
+       "domains": [
+        "a.example.net"
+       ],
+       "www_redirect": false
+      },
+      {
+       "id": "b-example-net",
+       "type": "static",
+       "domains": [
+        "b.example.net"
+       ],
+       "www_redirect": false
+      },
+      {
+       "id": "c-example-net",
+       "type": "static",
+       "domains": [
+        "c.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "b-example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-example-net type=static domains=a.example.net\na.example.net {\n\troot * @ROOT@/www/a-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-example-net\n\n# BEGIN falcon-ssm id=c-example-net type=static domains=c.example.net\nc.example.net {\n\troot * @ROOT@/www/c-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=c-example-net\n",
+     "web_roots": [
+      "a-example-net",
+      "b-example-net",
+      "c-example-net"
+     ],
+     "backups": 3,
+     "listings": [
+      {
+       "id": "a-example-net",
+       "type": "static",
+       "domains": [
+        "a.example.net"
+       ],
+       "www_redirect": false
+      },
+      {
+       "id": "c-example-net",
+       "type": "static",
+       "domains": [
+        "c.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "a-example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=c-example-net type=static domains=c.example.net\nc.example.net {\n\troot * @ROOT@/www/c-example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=c-example-net\n",
+     "web_roots": [
+      "a-example-net",
+      "b-example-net",
+      "c-example-net"
+     ],
+     "backups": 3,
+     "listings": [
+      {
+       "id": "c-example-net",
+       "type": "static",
+       "domains": [
+        "c.example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "user conflicts",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "user.net",
+     "site_type": "static",
+     "error": "Already configured: user.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "www.user.net",
+     "site_type": "static",
+     "error": "Already configured: www.user.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "user.net",
+     "site_type": "static",
+     "redirect_to_www": true,
+     "error": "Already configured: user.net, www.user.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "USER.net",
+     "site_type": "static",
+     "error": "Already configured: user.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "id collision",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "a-b.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-b-net type=static domains=a-b.net\na-b.net {\n\troot * @ROOT@/www/a-b-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-b-net\n",
+     "web_roots": [
+      "a-b-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "a-b-net",
+       "type": "static",
+       "domains": [
+        "a-b.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "a.b.net",
+     "site_type": "static",
+     "error": "Already configured: a.b.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-b-net type=static domains=a-b.net\na-b.net {\n\troot * @ROOT@/www/a-b-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-b-net\n",
+     "web_roots": [
+      "a-b-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "a-b-net",
+       "type": "static",
+       "domains": [
+        "a-b.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "domain": "a-b.net",
+     "site_type": "static",
+     "error": "Already configured: a-b.net",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=a-b-net type=static domains=a-b.net\na-b.net {\n\troot * @ROOT@/www/a-b-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=a-b-net\n",
+     "web_roots": [
+      "a-b-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "a-b-net",
+       "type": "static",
+       "domains": [
+        "a-b.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bad input",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "nope",
+     "site_type": "static",
+     "error": "Invalid domain: nope",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "x.example.net",
+     "site_type": "reverse_proxy",
+     "upstream": "bad",
+     "error": "Upstream must look like host:port, e.g. 127.0.0.1:8080.",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "a.example.net",
+     "site_type": "static",
+     "redirect_to_www": true,
+     "error": "The www redirect is only available for static root domains.",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "redirect",
+     "error": "Unknown site type.",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "reverse_proxy",
+     "upstream": "127.0.0.1:8080",
+     "redirect_to_www": true,
+     "error": "The www redirect is only available for static root domains.",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "remove",
+     "site_id": "missing",
+     "error": "No managed site with that id.",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "remove",
+     "site_id": "",
+     "error": "No managed site with that id.",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "validation failure on add",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "validate_fails": true,
+     "error": "Caddyfile validation failed: bad config",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "validation failure on remove",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=static domains=example.net\nexample.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "example-net",
+     "validate_fails": true,
+     "error": "Caddyfile validation failed: bad config",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=static domains=example.net\nexample.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 2,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "unterminated marker",
+   "initial": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\na.net {\n}\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "a-net",
+     "error": "No managed site with that id.",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\na.net {\n}\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "add",
+     "domain": "b.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\na.net {\n}\n\n# BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\troot * @ROOT@/www/b-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=b-net\n",
+     "web_roots": [
+      "b-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "b-net",
+       "type": "static",
+       "domains": [
+        "b.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nested begin",
+   "initial": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\n# BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "a-net",
+     "error": "No managed site with that id.",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\n# BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": [
+      {
+       "id": "b-net",
+       "type": "static",
+       "domains": [
+        "b.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "b-net",
+     "error": "",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\n",
+     "web_roots": [],
+     "backups": 1,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "mismatched end",
+   "initial": "# BEGIN falcon-ssm id=a-net type=static domains=a.net\na.net {\n}\n# END falcon-ssm id=z-net\n# END falcon-ssm id=a-net\nkeep.net {\n}\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "a-net",
+     "error": "",
+     "caddyfile": "keep.net {\n}\n",
+     "web_roots": [],
+     "backups": 1,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "malformed markers",
+   "initial": "# BEGIN falcon-ssm id=a-net\na.net {\n}\n# END falcon-ssm id=a-net\n  # BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n# BEGIN falcon-ssm id=c-net type=bogus domains=c.net\nc.net {\n\tx\n}\n# END falcon-ssm id=c-net\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "a-net",
+     "error": "No managed site with that id.",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net\na.net {\n}\n# END falcon-ssm id=a-net\n  # BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n# BEGIN falcon-ssm id=c-net type=bogus domains=c.net\nc.net {\n\tx\n}\n# END falcon-ssm id=c-net\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "remove",
+     "site_id": "b-net",
+     "error": "No managed site with that id.",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net\na.net {\n}\n# END falcon-ssm id=a-net\n  # BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n# BEGIN falcon-ssm id=c-net type=bogus domains=c.net\nc.net {\n\tx\n}\n# END falcon-ssm id=c-net\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    },
+    {
+     "op": "remove",
+     "site_id": "c-net",
+     "error": "No managed site with that id.",
+     "caddyfile": "# BEGIN falcon-ssm id=a-net\na.net {\n}\n# END falcon-ssm id=a-net\n  # BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n# BEGIN falcon-ssm id=c-net type=bogus domains=c.net\nc.net {\n\tx\n}\n# END falcon-ssm id=c-net\n",
+     "web_roots": [],
+     "backups": 0,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "shared id pair",
+   "initial": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n# BEGIN falcon-ssm id=s-net type=static domains=www.s.net\nwww.s.net {\n\tx\n}\n# END falcon-ssm id=s-net\n\n# BEGIN falcon-ssm id=s-net type=redirect domains=s.net\ns.net {\n\tx\n}\n# END falcon-ssm id=s-net\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "s-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n",
+     "web_roots": [],
+     "backups": 1,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "redirect without partner",
+   "initial": "# BEGIN falcon-ssm id=s-net type=redirect domains=s.net\ns.net {\n\tx\n}\n# END falcon-ssm id=s-net\n# BEGIN falcon-ssm id=t-net type=static domains=t.net,www.t.net\nt.net,www.t.net {\n\tx\n}\n# END falcon-ssm id=t-net\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "s-net",
+     "error": "",
+     "caddyfile": "# BEGIN falcon-ssm id=t-net type=static domains=t.net,www.t.net\nt.net,www.t.net {\n\tx\n}\n# END falcon-ssm id=t-net\n",
+     "web_roots": [],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "t-net",
+       "type": "static",
+       "domains": [
+        "t.net",
+        "www.t.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "t-net",
+     "error": "",
+     "caddyfile": "\n",
+     "web_roots": [],
+     "backups": 2,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "extra blank lines",
+   "initial": "a.net {\n}\n\n\n\n# BEGIN falcon-ssm id=b-net type=static domains=b.net\nb.net {\n\tx\n}\n# END falcon-ssm id=b-net\n\n\n\nc.net {\n}\n\n",
+   "steps": [
+    {
+     "op": "remove",
+     "site_id": "b-net",
+     "error": "",
+     "caddyfile": "a.net {\n}\n\n\n\nc.net {\n}\n\n",
+     "web_roots": [],
+     "backups": 1,
+     "listings": []
+    }
+   ]
+  },
+  {
+   "name": "crlf",
+   "initial": "{\r\n\temail admin@example.org\r\n}\r\n\r\n(snippet) {\r\n\theader X-A b\r\n}\r\n\r\nuser.net, www.user.net {\r\n\trespond 200\r\n}\r\n",
+   "steps": [
+    {
+     "op": "add",
+     "domain": "example.net",
+     "site_type": "static",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n# BEGIN falcon-ssm id=example-net type=static domains=example.net\nexample.net {\n\troot * @ROOT@/www/example-net\n\tfile_server\n\n\tencode zstd gzip\n\n\ttry_files {path} {path}.html {path}/index.html\n\n\theader {\n\t\tStrict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"\n\t\tX-Content-Type-Options \"nosniff\"\n\t\tX-Frame-Options \"DENY\"\n\t\tReferrer-Policy \"strict-origin-when-cross-origin\"\n\t}\n\n\t@static {\n\t\tpath *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2\n\t}\n\theader @static Cache-Control \"public, max-age=31536000\"\n\n\t@html {\n\t\tpath *.html\n\t}\n\theader @html Cache-Control \"public, max-age=300, must-revalidate\"\n}\n# END falcon-ssm id=example-net\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 1,
+     "listings": [
+      {
+       "id": "example-net",
+       "type": "static",
+       "domains": [
+        "example.net"
+       ],
+       "www_redirect": false
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "site_id": "example-net",
+     "error": "",
+     "caddyfile": "{\n\temail admin@example.org\n}\n\n(snippet) {\n\theader X-A b\n}\n\nuser.net, www.user.net {\n\trespond 200\n}\n\n",
+     "web_roots": [
+      "example-net"
+     ],
+     "backups": 2,
+     "listings": []
+    }
+   ]
+  }
+ ]
+}
