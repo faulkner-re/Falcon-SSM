@@ -1,6 +1,9 @@
 # Go build output
 /falcon-ssm
 
+# Per-host site repositories
+/sites.ini
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

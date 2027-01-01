@@ -59,6 +59,7 @@ func loadRecordedBehavior(test *testing.T) recordedBehavior {
 type testHost struct {
 	root     string
 	settings Settings
+	sources  map[string]SiteSource
 }
 
 func newTestHost(test *testing.T, caddyfile string) testHost {
@@ -77,8 +78,9 @@ func newTestHost(test *testing.T, caddyfile string) testHost {
 		LogFile:         filepath.Join(root, "access.log"),
 		LogLines:        2,
 		RefreshSeconds:  300,
+		WorkDir:         filepath.Join(root, "work"),
 	}}
-	script := "#!/bin/sh\nif [ -e '" + root + "/fail' ]; then echo 'bad config' >&2; exit 1; fi\necho \"$@\" >>'" + root + "/calls'\n"
+	script := "#!/bin/sh\nif [ -e '" + root + "/fail' ]; then echo 'bad config' >&2; exit 1; fi\nprintf '%s\\n' \"$*\" >>'" + root + "/calls'\n"
 	writeTestFile(test, host.settings.CaddyBinary, script, 0o755)
 	writeTestFile(test, host.settings.SudoBinary, script, 0o755)
 	writeTestFile(test, host.settings.SystemctlBinary, "#!/bin/sh\necho inactive\nexit 3\n", 0o755)

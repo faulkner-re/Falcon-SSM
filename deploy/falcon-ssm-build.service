@@ -1,0 +1,44 @@
+# Template rendered by first_time_install.sh. @APP_DIR@, @CADDYFILE@ and
+# @WORK_DIR@ are substituted at install time.
+#
+# Builds one site at a time. Falcon-SSM starts this unit; it is never enabled.
+# Build commands and the packages they install are not trusted: they run as a
+# throwaway user that can only write temporary files and the job's output.
+[Unit]
+Description=Falcon Static Site Manager site build
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /run/falcon-ssm-job/build_site.sh
+TimeoutStartSec=15min
+BindPaths=@WORK_DIR@/job:/run/falcon-ssm-job
+Environment=LANG=C.UTF-8 TMPDIR=/var/tmp JEKYLL_ENV=production
+
+# DynamicUser also makes the system read-only and gives the build its own /tmp
+# and /var/tmp, which are deleted afterwards.
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectHome=yes
+InaccessiblePaths=-@APP_DIR@ -@CADDYFILE@
+ProtectProc=invisible
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# Builds may download packages, but must not reach local services such as
+# Caddy's admin API, or other tailnet devices. The allowed addresses are the DNS
+# resolvers of systemd-resolved and Tailscale.
+IPAddressAllow=127.0.0.53 127.0.0.54 100.100.100.100
+IPAddressDeny=localhost link-local 100.64.0.0/10 fd7a:115c:a1e0::/48
+
+MemoryMax=75%
+TasksMax=1024
+LimitFSIZE=2G

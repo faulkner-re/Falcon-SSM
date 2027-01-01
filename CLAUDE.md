@@ -16,7 +16,7 @@ CGO_ENABLED=0 go build -trimpath -o falcon-ssm .
 ./falcon-ssm [serve|check|hash-password]  # serve is the default: [server] host/port, 127.0.0.1:5210
 ```
 
-- `first_time_install.sh` also installs `deploy/falcon-ssm.service` (a template with `@APP_DIR@`/`@CONFIG_PATH@`/`@SERVICE_USER@`/`@SERVICE_GROUP@` placeholders) via sudo; `--no-systemd` skips it, and it is skipped if the paths contain whitespace or special characters. The unit pins `SSM_CONFIG`. The unit must not set `NoNewPrivileges=true`, because the app uses `sudo -n systemctl`.
+- `first_time_install.sh` also installs `deploy/falcon-ssm.service` and `deploy/falcon-ssm-build.service` (templates with `@PLACEHOLDER@` paths) via sudo; `--no-systemd` skips it, and it is skipped if the paths contain whitespace or special characters. The unit pins `SSM_CONFIG`. The unit must not set `NoNewPrivileges=true`, because the app uses `sudo -n systemctl`.
 - `config.ini` and `.env` are read from the working directory; `SSM_CONFIG` and `SSM_ENV_FILE` override the paths. For local dev, point `SSM_CONFIG` at a copy with `secure_cookies = false`, an empty `caddy_user`, and writable temp paths for `caddyfile`, `backup_dir`, `web_root`, `site_log_dir`, `log_file`.
 - `.env` needs `SSM_SECRET_KEY` (>= 32 chars), `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (bcrypt, from `falcon-ssm hash-password`). The hash must stay in single quotes, or the `.env` parser expands its `$` signs.
 - Stats in `system_info.go` read `/proc`, so CPU/memory/uptime show as unavailable on macOS; that is expected.
@@ -31,10 +31,14 @@ One flat `package main`, no cgo (the binary must stay static). `main.go` is the 
 - `turnstile.go` — `TurnstileVerifier` checks the login widget token with Cloudflare siteverify (success, `login` action, hostname in `[turnstile] hostnames`) and fails closed. It runs after the lockout check and before authentication. Disabled when `site_key` is empty; otherwise `hostnames` and the `TURNSTILE_SECRET` env var are required at startup.
 - `caddyfile.go` — pure text functions: domain/upstream validation, block templates, marker parsing.
 - `caddy.go` — `CaddyManager` does all system interaction. Service actions run `sudo -n systemctl <action> caddy` (no shell, 30s timeout); `start`/`reload` run `caddy validate` first. Validation runs as `[caddy] caddy_user` via `sudo -n -u` because it opens the site log files; an empty value runs it directly.
+- `sites.go` — `LoadSiteSources()` reads the optional, untracked `sites.ini` next to `config.ini`: one section per site id with `repo`, `branch`, `build`, `output`. These settings must never be editable from the browser.
+- `deploy.go` — `Deployer` runs one deployment at a time in the background: fetch with `git` (credentials from `gh auth git-credential`), `git archive` to a tar, build in `falcon-ssm-build.service`, publish. Records and logs are in `[deploy] work_dir`. `Recover()` repairs state after a crash and must only run in `serve`, not `check`.
+- `publish.go` — unpacks the untrusted build output and swaps it into the web root by renaming.
+- `deploy/build_site.sh` — embedded; runs inside the sandbox of `deploy/falcon-ssm-build.service`. The build gets a source tar only, never git data or tokens, and can only write `output.tar` and `build.log`. `deploy/check_sandbox.sh` proves the isolation on a host; it needs the real unit, because unprivileged systemd silently skips most of the sandbox.
 - `system_info.go` — CPU/memory/disk stats, pending apt update count (`null` without apt) and a bounded log tail for the dashboard.
 - `server.go` — routes, middleware (security headers, 16 KiB body limit, CSRF, login) and signed-cookie sessions. Templates and static files are embedded, so changes to them need a rebuild.
 - `testdata/python_behavior.json` — results recorded from the original Python version. It is the specification for validation and Caddyfile edits; only change it for an intended behavior change.
-- Frontend: `templates/{login,dashboard}.html`, shared head metadata in `templates/_meta.html`, all JS in `static/main.js`, all CSS in `static/style.css`. The dashboard polls `GET /api/status` every `refresh_seconds` and calls the JSON API (`/api/caddy/<action>`, `/api/caddyfile`, `/api/sites`, `DELETE /api/sites/<id>`).
+- Frontend: `templates/{login,dashboard}.html`, shared head metadata in `templates/_meta.html`, all JS in `static/main.js`, all CSS in `static/style.css`. The dashboard polls `GET /api/status` every `refresh_seconds` and calls the JSON API (`/api/caddy/<action>`, `/api/caddyfile`, `/api/sites`, `DELETE /api/sites/<id>`, `/api/sites/<id>/deploy`).
 
 ### Caddyfile editing model (the core invariant)
 

@@ -1,0 +1,26 @@
+; Repositories for static sites. Copy to sites.ini, next to config.ini, and restart
+; Falcon-SSM after each change. sites.ini is not tracked by git.
+;
+; Each section is a site ID from the dashboard.
+;   repo    GitHub repository, as owner/name (required)
+;   branch  branch to deploy (default: main)
+;   build   command that builds the site; leave it out to publish the files as they are
+;   output  folder to publish (default: the whole repository)
+;
+; A build first installs the packages in Gemfile and requirements.txt, if they exist.
+
+; Plain HTML
+;[example-net]
+;repo = owner/example-site
+
+; Jekyll
+;[blog-example-net]
+;repo = owner/blog
+;build = bundle exec jekyll build
+;output = _site
+
+; MkDocs
+;[docs-example-net]
+;repo = owner/docs
+;build = mkdocs build
+;output = site

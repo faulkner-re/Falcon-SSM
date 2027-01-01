@@ -66,6 +66,8 @@ type SiteListing struct {
 	Type        string   `json:"type"`
 	Domains     []string `json:"domains"`
 	WWWRedirect bool     `json:"www_redirect"`
+	// Deploy is nil for sites without a repository. The server fills it in.
+	Deploy *DeployInfo `json:"deploy"`
 }
 
 // normalizeDomain lowercases and validates a single domain name.

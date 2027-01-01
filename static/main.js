@@ -23,8 +23,12 @@ const SERVICE_STATE_TONES = {
 };
 const USAGE_WARNING_PERCENT = 75;
 const USAGE_DANGER_PERCENT = 90;
+const DEPLOY_POLL_MS = 3000;
+const DEPLOY_RESULT_LABELS = { running: "Deploying", succeeded: "Deployed", failed: "Deployment failed" };
+const DEPLOY_RESULT_TONES = { running: "warning", succeeded: "ok", failed: "danger" };
 const SITE_TYPE_LABELS = { static: "Static site", reverse_proxy: "Reverse proxy", redirect: "Redirect" };
-const MUTATING_CONTROLS = "[data-caddy-action], #add-site-form button[type=submit], button[data-site-id]";
+const MUTATING_CONTROLS =
+  "[data-caddy-action], #add-site-form button[type=submit], button[data-site-id]:not([data-row-action=log])";
 const NETWORK_ERROR_TEXT = "Could not reach the server. Check your connection.";
 const UNEXPECTED_RESPONSE_TEXT = "Unexpected response from the server.";
 
@@ -49,6 +53,10 @@ const wwwExample = document.getElementById("www-example");
 const upstreamRow = document.getElementById("upstream-row");
 const caddyfileDialog = document.getElementById("caddyfile-dialog");
 const caddyfileContent = document.getElementById("caddyfile-content");
+const deployDialog = document.getElementById("deploy-dialog");
+const deployTitle = document.getElementById("deploy-title");
+const deploySummary = document.getElementById("deploy-summary");
+const deployLog = document.getElementById("deploy-log");
 const confirmDialog = document.getElementById("confirm-dialog");
 const confirmTitle = document.getElementById("confirm-title");
 const confirmText = document.getElementById("confirm-text");
@@ -60,6 +68,7 @@ let pollErrorText = null;
 let errorRegionFromPoll = false;
 let mutationInFlight = false;
 let latestRefreshId = 0;
+let deployPollTimer = null;
 
 function labelFor(labels, key) {
   return Object.hasOwn(labels, key) ? labels[key] : key;
@@ -291,8 +300,48 @@ function buildTypeTag(siteType) {
   return tag;
 }
 
+function formatCount(count, unit) {
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+function describeDeployment(last) {
+  const parts = [labelFor(DEPLOY_RESULT_LABELS, last.result)];
+  if (last.commit) {
+    parts.push(last.commit.slice(0, 7));
+  }
+  parts.push(new Date(last.started_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }));
+  if (last.result !== "running") {
+    parts.push(formatCount(last.duration_seconds, "second"));
+  }
+  return parts.join(", ");
+}
+
+function buildDeployNote(deploy) {
+  const note = document.createElement("span");
+  note.className = "deploy-note";
+  note.textContent = deploy.last ? describeDeployment(deploy.last) : `Not deployed yet. Source: ${deploy.repo}`;
+  if (deploy.last) {
+    note.dataset.tone = labelFor(DEPLOY_RESULT_TONES, deploy.last.result);
+  }
+  return note;
+}
+
+function buildRowButton(site, action, text, className, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.className = className;
+  button.setAttribute("aria-label", `${text} ${site.domains.join(", ")}`);
+  button.dataset.siteId = site.id;
+  button.dataset.rowAction = action;
+  if (mutationInFlight && button.matches(MUTATING_CONTROLS)) {
+    button.setAttribute("aria-disabled", "true");
+  }
+  button.addEventListener("click", () => onClick(site));
+  return button;
+}
+
 function buildSiteRow(site) {
-  const domainLabel = site.domains.join(", ");
   const row = document.createElement("tr");
   row.setAttribute("role", "row");
 
@@ -308,20 +357,22 @@ function buildSiteRow(site) {
     domainCell.append(" ", buildWwwBadge());
   }
 
-  const removeButton = document.createElement("button");
-  removeButton.type = "button";
-  removeButton.textContent = "Remove";
-  removeButton.className = "button-danger-outline";
-  removeButton.setAttribute("aria-label", `Remove ${domainLabel}`);
-  removeButton.dataset.siteId = site.id;
-  if (mutationInFlight) {
-    removeButton.setAttribute("aria-disabled", "true");
+  if (site.deploy) {
+    domainCell.append(buildDeployNote(site.deploy));
   }
-  removeButton.addEventListener("click", () => handleRemoveClick(site));
 
   // No visible label on phones: the button text explains itself.
   const actionCell = createCell("td", "cell", "", "");
-  actionCell.append(removeButton);
+  const actions = document.createElement("div");
+  actions.className = "row-actions";
+  if (site.deploy) {
+    actions.append(buildRowButton(site, "deploy", "Deploy", "button-secondary", handleDeployClick));
+  }
+  if (site.deploy?.last) {
+    actions.append(buildRowButton(site, "log", "Log", "button-secondary", openDeployLog));
+  }
+  actions.append(buildRowButton(site, "remove", "Remove", "button-danger-outline", handleRemoveClick));
+  actionCell.append(actions);
 
   const typeCell = createCell("td", "cell", "Type", "");
   typeCell.append(buildTypeTag(site.type));
@@ -335,12 +386,12 @@ function buildSiteRow(site) {
   return row;
 }
 
-function findRemoveButton(siteId) {
+function findRowButton(siteId, action) {
   const buttons = Array.from(sitesBody.querySelectorAll("button[data-site-id]"));
-  return buttons.find((button) => button.dataset.siteId === siteId) ?? null;
+  return buttons.find((button) => button.dataset.siteId === siteId && button.dataset.rowAction === action) ?? null;
 }
 
-// Re-renders only when the data changed. Focus on a Remove button that survives
+// Re-renders only when the data changed. Focus on a row button that survives
 // is restored to the new button; if it is gone, focus moves to the heading.
 function renderSites(sites) {
   const snapshot = JSON.stringify(sites);
@@ -350,7 +401,7 @@ function renderSites(sites) {
   lastSitesSnapshot = snapshot;
 
   const focusWasInTable = sitesBody.contains(document.activeElement);
-  const focusedSiteId = focusWasInTable ? document.activeElement.dataset.siteId : undefined;
+  const { siteId: focusedSiteId, rowAction: focusedAction } = focusWasInTable ? document.activeElement.dataset : {};
 
   sitesBody.replaceChildren();
   if (sites.length === 0) {
@@ -363,7 +414,7 @@ function renderSites(sites) {
   if (!focusWasInTable) {
     return;
   }
-  const restored = focusedSiteId === undefined ? null : findRemoveButton(focusedSiteId);
+  const restored = focusedSiteId === undefined ? null : findRowButton(focusedSiteId, focusedAction);
   (restored ?? sitesHeading).focus();
 }
 
@@ -399,6 +450,38 @@ function renderStatus(data) {
   document.getElementById("log-output").textContent = data.log_lines.join("\n") || "(no log lines)";
   document.getElementById("updated-at").textContent = new Date().toLocaleTimeString();
   renderSites(data.sites);
+  watchDeployment(data.sites);
+}
+
+// The full status only refreshes every few minutes, so a running deployment is
+// polled on its own until it ends. The server runs one deployment at a time.
+function watchDeployment(sites) {
+  window.clearTimeout(deployPollTimer);
+  const running = sites.find((site) => site.deploy?.last?.result === "running");
+  if (running) {
+    deployPollTimer = window.setTimeout(() => pollDeployment(running, sites), DEPLOY_POLL_MS);
+  }
+}
+
+async function pollDeployment(site, sites) {
+  let last = null;
+  try {
+    const data = await apiRequest(`/api/sites/${encodeURIComponent(site.id)}/deploy`, "GET");
+    last = data.deploy.last;
+  } catch (error) {
+    reportPollError(error.message);
+  }
+  if (last === null || last.result === "running") {
+    watchDeployment(sites);
+    return;
+  }
+  const domainLabel = site.domains.join(", ");
+  if (last.result === "succeeded") {
+    showNotice(`Deployed ${domainLabel}.`, false);
+  } else {
+    showNotice(`${domainLabel} was not deployed: ${last.error}`, true);
+  }
+  await refresh();
 }
 
 function isStatusPayload(data) {
@@ -467,7 +550,7 @@ async function handleRemoveClick(site) {
   });
   if (!confirmed) {
     // The table may have re-rendered while the dialog was open, so focus the current button.
-    (findRemoveButton(site.id) ?? sitesHeading).focus();
+    (findRowButton(site.id, "remove") ?? sitesHeading).focus();
     return;
   }
   const removed = await runMutation(async () => {
@@ -478,6 +561,43 @@ async function handleRemoveClick(site) {
   await refresh();
   if (removed) {
     sitesHeading.focus();
+  }
+}
+
+async function handleDeployClick(site) {
+  if (mutationInFlight) {
+    return;
+  }
+  const domainLabel = site.domains.join(", ");
+  // Only the first deployment can replace files that did not come from the repository.
+  const confirmed =
+    site.deploy.last !== null ||
+    (await askConfirmation({
+      title: `Deploy ${domainLabel}?`,
+      body: `All files of this site are replaced with the ones from ${site.deploy.repo}.`,
+      confirmLabel: "Deploy site",
+    }));
+  if (confirmed) {
+    await runMutation(async () => {
+      const result = await apiRequest(`/api/sites/${encodeURIComponent(site.id)}/deploy`, "POST", {});
+      return result.message;
+    });
+    await refresh();
+  }
+  (findRowButton(site.id, "deploy") ?? sitesHeading).focus();
+}
+
+// Viewing a log is read-only, so it is not blocked by the mutation guard.
+async function openDeployLog(site) {
+  try {
+    const data = await apiRequest(`/api/sites/${encodeURIComponent(site.id)}/deploy`, "GET");
+    const { last, repo, branch } = data.deploy;
+    deployTitle.textContent = `Last deployment of ${site.domains.join(", ")}`;
+    deploySummary.textContent = `${describeDeployment(last)}. Started by ${last.user} from ${repo}, branch ${branch}.`;
+    deployLog.textContent = data.log || (last.result === "running" ? "The log appears when the deployment ends." : "(no log)");
+    deployDialog.showModal();
+  } catch (error) {
+    showNotice(error.message, true);
   }
 }
 
@@ -538,6 +658,7 @@ function clearAllNotices() {
 }
 
 document.getElementById("close-caddyfile").addEventListener("click", () => caddyfileDialog.close());
+document.getElementById("close-deploy").addEventListener("click", () => deployDialog.close());
 dismissButton.addEventListener("click", clearAllNotices);
 siteTypeSelect.addEventListener("change", toggleFormOptions);
 siteDomainInput.addEventListener("input", toggleFormOptions);
