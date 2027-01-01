@@ -27,7 +27,7 @@ const DEPLOY_POLL_MS = 3000;
 const DEPLOY_RESULT_LABELS = { running: "Deploying", succeeded: "Deployed", failed: "Deployment failed" };
 const DEPLOY_RESULT_TONES = { running: "warning", succeeded: "ok", failed: "danger" };
 const SITE_TYPE_LABELS = { static: "Static site", reverse_proxy: "Reverse proxy", redirect: "Redirect" };
-const MUTATING_CONTROLS = 
+const MUTATING_CONTROLS =
   "[data-caddy-action], #add-site-form button[type=submit], button[data-site-id]:not([data-row-action=log])";
 const NETWORK_ERROR_TEXT = "Could not reach the server. Check your connection.";
 const UNEXPECTED_RESPONSE_TEXT = "Unexpected response from the server.";
