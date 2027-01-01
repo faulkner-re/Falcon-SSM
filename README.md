@@ -134,13 +134,39 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o falcon-ssm .
 
 The binary contains the templates, CSS and JavaScript. It reads `config.ini` and `.env` from the working directory; `SSM_CONFIG` and `SSM_ENV_FILE` override those paths.
 
-Settings live in `config.ini`. The app binds to loopback; proxy your manager subdomain to it from Caddy.
+Settings live in `config.ini`. The app only accepts a loopback address in `host`, so it always needs a proxy in front of it.
+
+### Access over Tailscale
+
+Use [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) so that only your tailnet can reach the dashboard. The host needs Tailscale, and the tailnet needs MagicDNS and HTTPS certificates turned on.
+
+```shell
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:5210
+tailscale serve status        # shows the address to open
+```
+
+Open `https://<host>.<tailnet>.ts.net:8443`. The setting survives reboots.
+
+- **Keep port 8443.** On port 443, Tailscale can take the port on its own address before Caddy starts, and then Caddy can't start and your public sites go down.
+- **Don't use `tailscale funnel`.** It puts the dashboard on the public internet.
+- Everyone on the tailnet can reach the login page by default. Limit that with Tailscale access controls.
+- The HTTPS certificate puts the machine's name in public certificate logs. The dashboard itself stays private.
+- Login throttling still works per device, because Tailscale passes on each device's own address.
+
+To move a host from a public manager domain:
+
+1. Run the commands above, and sign in through the Tailscale address.
+2. Remove the manager's site block from the Caddyfile by hand, then reload Caddy. Remove its DNS record too.
+3. If you use the login bot check, add the `ts.net` name to the widget and to `hostnames`, or turn the check off.
+4. From a device that is not on the tailnet, check that the old domain and `https://<public IP>:8443` don't show the dashboard.
+
+To turn Tailscale access off: `sudo tailscale serve --https=8443 off`.
 
 ### Login bot check (optional)
 
 The login page can require a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) check. It is off by default. To enable it:
 
-1. In the Cloudflare dashboard, add your manager domain to the widget's allowed hostnames.
+1. In the Cloudflare dashboard, add the name you open the dashboard on to the widget's allowed hostnames.
 2. Set `site_key` and `hostnames` under `[turnstile]` in `config.ini`. `hostnames` lists where the login page is served, without ports (e.g. `manage.example.net`).
 3. Set `TURNSTILE_SECRET` in `.env` to the widget's secret key, then restart the app.
 

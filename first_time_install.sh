@@ -12,7 +12,7 @@
 # Caddyfile if this user cannot write it. It builds the falcon-ssm binary when Go is
 # installed; otherwise a prebuilt binary must be next to this script. The systemd unit,
 # web_root, Caddyfile ownership and (if needed) the log file use sudo, so you may be
-# prompted. The unit is enabled but not started. Other privileged host setup (sudoers, Caddy proxy)
+# prompted. The unit is enabled but not started. Other privileged host setup (sudoers, Tailscale)
 # is not done here; the steps are printed at the end.
 set -euo pipefail
 
@@ -177,7 +177,6 @@ fi
 
 port="$(config_value server port)"
 host="$(config_value server host)"
-manager_domain="$(config_value server manager_domain)"
 caddy_user="$(config_value caddy caddy_user)"
 caddy_user="${caddy_user:-caddy}"
 if [[ "${UNIT_INSTALLED}" -eq 1 ]]; then
@@ -199,5 +198,8 @@ Remaining steps (need root, not done by this script):
        $(id -un) ALL=(${caddy_user}) NOPASSWD: ${caddy_binary} validate --config ${caddyfile} --adapter caddyfile
      (add a file under /etc/sudoers.d/ using visudo -f).
   4. ${service_step}
-  5. Proxy ${manager_domain} to ${host}:${port} from Caddy.
+  5. Make the dashboard reachable over Tailscale only:
+       sudo tailscale serve --bg --https=8443 http://${host}:${port}
+     Don't use "tailscale funnel" or a public Caddy site for it. See "Access over
+     Tailscale" in README.md.
 EOF

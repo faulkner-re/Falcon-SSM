@@ -182,7 +182,8 @@ func (server *Server) currentUser(request *http.Request) string {
 }
 
 // clientAddress returns the visitor's IP address. The app is bound to loopback
-// behind Caddy, so only the entry added by that one proxy is trusted.
+// behind one proxy (Tailscale Serve or Caddy), so only the entry added by that
+// proxy is trusted.
 func clientAddress(request *http.Request) string {
 	forwarded := strings.Split(strings.Join(request.Header.Values("X-Forwarded-For"), ","), ",")
 	if address := strings.TrimSpace(forwarded[len(forwarded)-1]); address != "" {

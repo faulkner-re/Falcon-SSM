@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -121,6 +122,11 @@ func LoadSettings(configPath string) (Settings, error) {
 		}
 	}
 
+	// Anyone who can reach the app directly could fake their client address, so
+	// only the proxy on this machine may connect.
+	if address, err := netip.ParseAddr(settings.Host); err != nil || !address.IsLoopback() {
+		reader.problems = append(reader.problems, errors.New("[server] host must be a loopback address such as 127.0.0.1"))
+	}
 	if settings.Port > maxPort {
 		reader.problems = append(reader.problems, fmt.Errorf("[server] port must be at most %d", maxPort))
 	}
