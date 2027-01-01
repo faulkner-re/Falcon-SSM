@@ -4,7 +4,7 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 
 ## Requirements
 
-- Python Flask app on a high number port.
+- Single Go binary on a high number port.
 - Minimal dependencies
 - Vanilla HTML5, CSS3, and JavaScript
 - All JavaScript in a single main.js
@@ -12,10 +12,8 @@ Manage your Caddy Webserver and Static Website Deployments from a simple GUI.
 - config via ini or yml
 - Compact, square-cornered design. Color is used to show status and meaning. No frameworks.
 - Login Page
-- Login can map to local PAM
 - Login can map to an account defined in .env file
 - Login can support MFA using gr-code totp
-- Login method set in config file.
 - Single Dashboard
 - Button to Reload Caddy Webserver
 - Dashboard page auto reloads every 5 minutes
@@ -113,13 +111,28 @@ example.com, www.example.com {
 
 ## Running
 
-First-time setup (virtualenv, dependencies, `.env` with a generated secret key, host checks, and the systemd unit) is automated by `./first_time_install.sh`. Run it as the service user, not root. It renders `deploy/falcon-ssm.service`, installs it to `/etc/systemd/system/` with `sudo`, and enables it without starting it so you can review `config.ini` first (`sudo systemctl start falcon-ssm`). Pass `--no-systemd` to skip the unit. Manually, the equivalent is:
+First-time setup is automated by `./first_time_install.sh`. Run it as the service user, not root. It:
+
+- builds the `falcon-ssm` binary if Go is installed, or uses a prebuilt one placed next to the script
+- creates `.env` with a generated secret key
+- checks the paths in `config.ini`
+- installs `deploy/falcon-ssm.service` with `sudo` and enables it without starting it (`--no-systemd` skips this)
+
+Then set the login account and start the service:
 
 ```shell
-python3 -m venv venv && venv/bin/pip install -r requirements.txt
-cp .env.example .env   # set SSM_SECRET_KEY; load it with systemd EnvironmentFile=
-venv/bin/python app.py
+./falcon-ssm hash-password   # put the printed line in .env, and set ADMIN_USERNAME
+./falcon-ssm check           # checks config.ini and .env
+sudo systemctl start falcon-ssm
 ```
+
+To build for a server from another machine, then copy `falcon-ssm` over:
+
+```shell
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o falcon-ssm .
+```
+
+The binary contains the templates, CSS and JavaScript. It reads `config.ini` and `.env` from the working directory; `SSM_CONFIG` and `SSM_ENV_FILE` override those paths.
 
 Settings live in `config.ini`. The app binds to loopback; proxy your manager subdomain to it from Caddy.
 
@@ -144,6 +157,31 @@ Host prerequisites for the unprivileged service user:
 
 - Managed sites are wrapped in `# BEGIN/END falcon-ssm` markers; nothing else in the Caddyfile is modified.
 - Every Caddyfile change is backed up, validated with `caddy validate`, and rolled back on failure.
+
+## Updating
+
+On the host, as the service user:
+
+```shell
+cp config.ini .env ~/          # keep a copy of this host's settings
+git pull
+./first_time_install.sh        # rebuilds the binary and refreshes the systemd unit
+./falcon-ssm check
+sudo systemctl restart falcon-ssm
+```
+
+If the host has no Go, copy a prebuilt `falcon-ssm` into the directory before you run the installer. `config.ini` is tracked by git, so keep the host's values if git reports a conflict in it.
+
+## Moving a host from the Python version
+
+The Python service keeps running until the restart in step 5.
+
+1. Copy `config.ini` and `.env` somewhere safe, then check out the Go version.
+2. In `config.ini`, remove `method` and `admin_groups` from `[auth]`. PAM logins are no longer supported.
+3. Run `./first_time_install.sh`. It builds the binary and replaces the Python systemd unit.
+4. Run `./falcon-ssm hash-password`. In `.env`, set `ADMIN_USERNAME` and replace the `ADMIN_PASSWORD_HASH` line with the printed one, including the single quotes. Hashes made for the Python version don't work.
+5. Run `./falcon-ssm check`. When it passes, run `sudo systemctl restart falcon-ssm`. Everyone has to sign in again.
+6. Once it works, delete the old `venv` directory.
 
 ## License
 

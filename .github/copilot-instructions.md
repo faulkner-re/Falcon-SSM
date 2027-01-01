@@ -2,7 +2,7 @@
 
 You are assisting Faulkner Reliability Engineering build a Static Site Manager to run on our Shared Web Hosts. It should enable us to easily add and remove root, subdomains, and more from the Caddyfile.
 
-**Entry Point:** `app.py`
+**Entry Point:** `main.go`
 
 Always prefer:
 
@@ -12,7 +12,7 @@ Always prefer:
 - readability
 
 - Never use single character variables
-- Never introduce unnecessary frameworks. Dependencies are fine when they make the code simpler: prefer a small, established library over hand-rolled code, and list it in `requirements.txt` without version pins. When unsure, ask instead of inventing behavior.
+- Never introduce unnecessary frameworks. Dependencies are fine when they make the code simpler: prefer a small, established library over hand-rolled code, and add it with `go get`. When unsure, ask instead of inventing behavior.
 - Avoid global states.
 - Favor composition over inheritance.
 - Document public APIs.
@@ -22,19 +22,19 @@ Always prefer:
 ## Language Preference
 
 - **Primary languages**: vanilla HTML5/CSS3/JavaScript
-- **Secondary languages**: Python3
+- **Backend language**: Go, standard library first, no cgo
 
 ### Naming Conventions
 
+Standard Go naming, formatted with `gofmt`. No single character names, including receivers.
+
 | Type | Convention | Example |
 | --- | --- | --- |
-| Variables | `snake_case` | `user_count`, `total_items` |
-| Constants | `UPPERCASE` | `MAX_RETRIES`, `API_BASE_URL` |
-| Functions | `snake_case` | `get_user_data()`, `calculate_total()` |
-| Classes | `PascalCase` | `UsercodeManager`, `DataProcessor` |
-| Private/Internal | `_leading_underscore` | `_internal_helper()`, `_cache` |
-| Ignored variables | `_` prefix | `for _ in range(10)`, `x, _ = get_pair()` |
-| Module constants | `SCREAMING_SNAKE_CASE` | `DEFAULT_TIMEOUT = 30` |
+| Exported names | `PascalCase` | `CaddyManager`, `LoadSettings()` |
+| Internal names | `camelCase` | `findManagedBlocks()`, `siteRoot` |
+| Constants | Same as above | `maxBodyBytes` |
+| Files | `snake_case` | `system_info.go` |
+| Log events and JSON fields | `snake_case` | `site_added`, `caddy_status` |
 
 ### Security Requirements
 
@@ -42,7 +42,7 @@ Always prefer:
 - Use environment variables for configuration
 - Validate all user input
 - Escape or sanitize rendered content
-- Avoid shell=True in subprocess calls
+- Never run commands through a shell; pass arguments to `os/exec`
 - Log security-relevant events
 
 ### Logging
@@ -56,28 +56,22 @@ Always prefer:
 
 - Use descriptive names that indicate purpose
 - Prefer pure functions where possible
-- Use type hints as often as reasonably possible but also remain human readable.
 - **Maximum nesting depth**: 4 levels
 - Use early returns, guard clauses, and extraction to reduce nesting
 - Prefer flat over nested
-- Handle `None` explicitly - don't let it propagate silently
-- Use type hints to make return types explicit
+- Handle errors and `nil` explicitly - don't let them propagate silently
 - Declare variables **as close to first use** as possible
-- Avoid module-level mutable state
+- Avoid package-level mutable state
 - Use local variables over instance variables when possible
-- Delete references to large objects when no longer needed
 - All loops must have a **deterministic, verifiable upper bound** unless the loop is part of a long-running service worker
 with explicit cancellation or timeout handling.
-- Avoid `while True` without clear, guaranteed exit conditions
-- Use `for` loops with explicit ranges when possible
+- Avoid bare `for {}` loops without clear, guaranteed exit conditions
+- Use `for range` loops when possible
 - **No recursion** in production code (direct or indirect)
 - Avoid complex control flow that's hard to trace
 - Use iteration instead of recursion; if recursion is unavoidable, add explicit depth limits
 
-### Docstrings
+### Doc comments
 
-- Use **Google style** docstrings
-- Required for public functions, classes, and modules
-- Include: summary, args, returns, raises (when applicable)
-- Use `Args:` for parameters, `Returns:` for return values, and `Raises:` for exceptions
-- Include type hints in the docstring if not present in the function signature.
+- Required for exported functions, types and the package
+- Start with the name and say what it does; mention errors and limits when they aren't obvious
